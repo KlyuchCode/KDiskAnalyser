@@ -131,7 +131,7 @@ namespace KDiskAnalyser
             dc.DrawText(valText, new Point(center.X - valText.Width / 2.0, center.Y + 16));
 
             var unitText = new FormattedText(
-                "МБ/с (шкала " + _maxScaleMB.ToString("F0") + ")",
+                string.Format(LangManager.T("ScaleLabel"), _maxScaleMB.ToString("F0")),
                 CultureInfo.InvariantCulture,
                 FlowDirection.LeftToRight,
                 new Typeface("Segoe UI"),
@@ -320,7 +320,7 @@ namespace KDiskAnalyser
 
             var dpi = VisualTreeHelper.GetDpi(this).PixelsPerDip;
             var maxLabel = new FormattedText(
-                "Шкала: " + FormatHelper.FormatSpeed(maxVal),
+                LangManager.T("ChartScale") + FormatHelper.FormatSpeed(maxVal),
                 CultureInfo.InvariantCulture,
                 FlowDirection.LeftToRight,
                 new Typeface("Segoe UI"),

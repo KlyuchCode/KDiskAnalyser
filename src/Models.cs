@@ -12,7 +12,7 @@ namespace KDiskAnalyser
 
     public static class AppVersion
     {
-        public const string Current = "1.2.0";
+        public const string Current = "1.3.0";
         public const string BuildDate = "2026-12-13";
         public const string Author = "KlyuchCode";
 
@@ -20,6 +20,12 @@ namespace KDiskAnalyser
         {
             return new List<VersionEntry>
             {
+                new VersionEntry
+                {
+                    Version = "1.3.0",
+                    Date = "2026-12-13",
+                    Notes = "Добавлена вкладка Настройки с полным переключением языка (English, 中文, Русский) и сохранением параметров; исправлен контраст неактивных кнопок и ComboBox."
+                },
                 new VersionEntry
                 {
                     Version = "1.2.0",
@@ -177,7 +183,9 @@ namespace KDiskAnalyser
         public static string FormatBytes(long bytes)
         {
             if (bytes < 0) bytes = 0;
-            string[] units = { "Б", "КБ", "МБ", "ГБ", "ТБ" };
+            string[] units = LangManager.Current == AppLanguage.Ru
+                ? new[] { "Б", "КБ", "МБ", "ГБ", "ТБ" }
+                : new[] { "B", "KB", "MB", "GB", "TB" };
             double val = bytes;
             int idx = 0;
             while (val >= 1024.0 && idx < units.Length - 1)
@@ -193,12 +201,13 @@ namespace KDiskAnalyser
         public static string FormatSpeed(double bytesPerSec)
         {
             if (bytesPerSec < 0) bytesPerSec = 0;
+            bool ru = LangManager.Current == AppLanguage.Ru;
             double kb = bytesPerSec / 1024.0;
-            if (kb < 1024.0) return string.Format("{0:F1} КБ/с", kb);
+            if (kb < 1024.0) return string.Format("{0:F1} {1}", kb, ru ? "КБ/с" : "KB/s");
             double mb = kb / 1024.0;
-            if (mb < 1024.0) return string.Format("{0:F1} МБ/с", mb);
+            if (mb < 1024.0) return string.Format("{0:F1} {1}", mb, ru ? "МБ/с" : "MB/s");
             double gb = mb / 1024.0;
-            return string.Format("{0:F2} ГБ/с", gb);
+            return string.Format("{0:F2} {1}", gb, ru ? "ГБ/с" : "GB/s");
         }
     }
 }

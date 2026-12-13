@@ -32,6 +32,7 @@ namespace KDiskAnalyser
         private Button _tabBtnRam;
         private Button _tabBtnAnalyzer;
         private Button _tabBtnVersions;
+        private Button _tabBtnSettings;
         private Button _themeToggleBtn;
 
         // Views
@@ -39,6 +40,7 @@ namespace KDiskAnalyser
         private Grid _viewRam;
         private Grid _viewAnalyzer;
         private Grid _viewVersions;
+        private Grid _viewSettings;
 
         // Disks view elements
         private StackPanel _diskListPanel;
@@ -87,6 +89,7 @@ namespace KDiskAnalyser
 
         public MainWindow()
         {
+            SettingsManager.Load();
             Title = "KDiskAnalyser v" + AppVersion.Current + " — KlyuchCode";
             Width = 1240;
             Height = 820;
@@ -141,15 +144,18 @@ namespace KDiskAnalyser
             _viewRam = BuildRamView();
             _viewAnalyzer = BuildAnalyzerView();
             _viewVersions = BuildVersionsView();
+            _viewSettings = BuildSettingsView();
 
             _viewRam.Visibility = Visibility.Collapsed;
             _viewAnalyzer.Visibility = Visibility.Collapsed;
             _viewVersions.Visibility = Visibility.Collapsed;
+            _viewSettings.Visibility = Visibility.Collapsed;
 
             bodyContainer.Children.Add(_viewDisks);
             bodyContainer.Children.Add(_viewRam);
             bodyContainer.Children.Add(_viewAnalyzer);
             bodyContainer.Children.Add(_viewVersions);
+            bodyContainer.Children.Add(_viewSettings);
             Grid.SetRow(bodyContainer, 1);
             rootGrid.Children.Add(bodyContainer);
 
@@ -236,33 +242,28 @@ namespace KDiskAnalyser
                 HorizontalAlignment = HorizontalAlignment.Center,
                 VerticalAlignment = VerticalAlignment.Center
             };
-            _tabBtnDisks = CreateNavButton("Монитор дисков", _activeTab == 0, delegate { SwitchTab(0); });
-            _tabBtnRam = CreateNavButton("Память (RAM)", _activeTab == 1, delegate { SwitchTab(1); });
-            _tabBtnAnalyzer = CreateNavButton("Анализ пространства", _activeTab == 2, delegate { SwitchTab(2); });
-            _tabBtnVersions = CreateNavButton("Версии", _activeTab == 3, delegate { SwitchTab(3); });
+            _tabBtnDisks = CreateNavButton(LangManager.T("TabDisks"), _activeTab == 0, delegate { SwitchTab(0); });
+            _tabBtnRam = CreateNavButton(LangManager.T("TabRam"), _activeTab == 1, delegate { SwitchTab(1); });
+            _tabBtnAnalyzer = CreateNavButton(LangManager.T("TabAnalyzer"), _activeTab == 2, delegate { SwitchTab(2); });
+            _tabBtnVersions = CreateNavButton(LangManager.T("TabVersions"), _activeTab == 3, delegate { SwitchTab(3); });
+            _tabBtnSettings = CreateNavButton(LangManager.T("TabSettings"), _activeTab == 4, delegate { SwitchTab(4); });
 
             navPanel.Children.Add(_tabBtnDisks);
             navPanel.Children.Add(_tabBtnRam);
             navPanel.Children.Add(_tabBtnAnalyzer);
             navPanel.Children.Add(_tabBtnVersions);
+            navPanel.Children.Add(_tabBtnSettings);
             Grid.SetColumn(navPanel, 1);
             grid.Children.Add(navPanel);
 
             // Right controls
             var rightPanel = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
 
-            _themeToggleBtn = new Button
-            {
-                Content = p.IsDark ? "Тема: Тёмная" : "Тема: Светлая",
-                Background = new SolidColorBrush(p.BgSubCard),
-                Foreground = new SolidColorBrush(p.TextPrimary),
-                BorderBrush = new SolidColorBrush(p.Border),
-                BorderThickness = new Thickness(1),
-                Padding = new Thickness(10, 4, 10, 4),
-                Margin = new Thickness(0, 0, 10, 0),
-                FontSize = 11.5,
-                Cursor = Cursors.Hand
-            };
+            _themeToggleBtn = CreateStyledButton(
+                p.IsDark ? LangManager.T("ThemeDark") : LangManager.T("ThemeLight"),
+                p.BgSubCard, p.TextPrimary, p.Border,
+                new Thickness(10, 4, 10, 4), 11.5);
+            _themeToggleBtn.Margin = new Thickness(0, 0, 10, 0);
             _themeToggleBtn.Click += delegate { ToggleTheme(); };
             rightPanel.Children.Add(_themeToggleBtn);
 
@@ -292,7 +293,7 @@ namespace KDiskAnalyser
             var sideHeader = new Grid { Margin = new Thickness(4, 2, 4, 8) };
             sideHeader.Children.Add(new TextBlock
             {
-                Text = "НАКОПИТЕЛИ",
+                Text = LangManager.T("DrivesHeader"),
                 FontSize = 10.5,
                 FontWeight = FontWeights.Bold,
                 Foreground = new SolidColorBrush(p.TextMuted),
@@ -451,16 +452,16 @@ namespace KDiskAnalyser
             var statsStack = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
             statsStack.Children.Add(new TextBlock
             {
-                Text = "ПОКАЗАТЕЛИ ДИСКА",
+                Text = LangManager.T("DiskMetricsHeader"),
                 FontSize = 10,
                 FontWeight = FontWeights.Bold,
                 Foreground = new SolidColorBrush(p.TextMuted),
                 Margin = new Thickness(0, 0, 0, 10)
             });
-            _statReadText = AddStatRow(statsStack, "Чтение", "0.0 КБ/с", p.Accent);
-            _statWriteText = AddStatRow(statsStack, "Запись", "0.0 КБ/с", p.WriteAccent);
-            _statActiveText = AddStatRow(statsStack, "Активность", "0%", p.Green);
-            _statQueueText = AddStatRow(statsStack, "Очередь I/O", "0.00", p.TextPrimary);
+            _statReadText = AddStatRow(statsStack, LangManager.T("Read"), "0.0", p.Accent);
+            _statWriteText = AddStatRow(statsStack, LangManager.T("Write"), "0.0", p.WriteAccent);
+            _statActiveText = AddStatRow(statsStack, LangManager.T("Activity"), "0%", p.Green);
+            _statQueueText = AddStatRow(statsStack, LangManager.T("QueueIo"), "0.00", p.TextPrimary);
             statsCard.Child = statsStack;
             Grid.SetColumn(statsCard, 4);
             midGrid.Children.Add(statsCard);
@@ -475,15 +476,15 @@ namespace KDiskAnalyser
             var chartHeader = new Grid { Margin = new Thickness(0, 0, 0, 4) };
             chartHeader.Children.Add(new TextBlock
             {
-                Text = "ГРАФИК СКОРОСТИ (60 СЕК)",
+                Text = LangManager.T("ChartTitle"),
                 FontSize = 10,
                 FontWeight = FontWeights.Bold,
                 Foreground = new SolidColorBrush(p.TextMuted),
                 VerticalAlignment = VerticalAlignment.Center
             });
             var legend = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
-            legend.Children.Add(CreateLegendBadge("Чтение", p.Accent));
-            legend.Children.Add(CreateLegendBadge("Запись", p.WriteAccent));
+            legend.Children.Add(CreateLegendBadge(LangManager.T("Read"), p.Accent));
+            legend.Children.Add(CreateLegendBadge(LangManager.T("Write"), p.WriteAccent));
             chartHeader.Children.Add(legend);
             DockPanel.SetDock(chartHeader, Dock.Top);
             chartDock.Children.Add(chartHeader);
@@ -504,7 +505,7 @@ namespace KDiskAnalyser
             var procDock = new DockPanel();
             var procTitle = new TextBlock
             {
-                Text = "ПРОЦЕССЫ С НАГРУЗКОЙ НА ДИСК (LIVE I/O)",
+                Text = LangManager.T("ProcIoHeader"),
                 FontSize = 10,
                 FontWeight = FontWeights.Bold,
                 Foreground = new SolidColorBrush(p.TextMuted),
@@ -525,7 +526,7 @@ namespace KDiskAnalyser
             var fileDock = new DockPanel();
             _fileWatchTitle = new TextBlock
             {
-                Text = "ЗАПИСЬ ФАЙЛОВ НА ДИСК В РЕАЛЬНОМ ВРЕМЕНИ",
+                Text = string.Format(LangManager.T("FileWatchHeader"), ""),
                 FontSize = 10,
                 FontWeight = FontWeights.Bold,
                 Foreground = new SolidColorBrush(p.TextMuted),
@@ -570,15 +571,15 @@ namespace KDiskAnalyser
             var infoStack = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(18, 0, 0, 0) };
             infoStack.Children.Add(new TextBlock
             {
-                Text = "ОПЕРАТИВНАЯ ПАМЯТЬ (RAM)",
+                Text = LangManager.T("RamHeader"),
                 FontSize = 11,
                 FontWeight = FontWeights.Bold,
                 Foreground = new SolidColorBrush(p.Accent),
                 Margin = new Thickness(0, 0, 0, 8)
             });
-            _ramUsedText = new TextBlock { Text = "Занято: --", FontSize = 17, FontWeight = FontWeights.Bold, Foreground = new SolidColorBrush(p.TextPrimary), Margin = new Thickness(0, 0, 0, 5) };
-            _ramAvailText = new TextBlock { Text = "Доступно: --", FontSize = 13.5, Foreground = new SolidColorBrush(p.Green), Margin = new Thickness(0, 0, 0, 4) };
-            _ramTotalText = new TextBlock { Text = "Всего: --", FontSize = 12.5, Foreground = new SolidColorBrush(p.TextMuted) };
+            _ramUsedText = new TextBlock { Text = "--", FontSize = 17, FontWeight = FontWeights.Bold, Foreground = new SolidColorBrush(p.TextPrimary), Margin = new Thickness(0, 0, 0, 5) };
+            _ramAvailText = new TextBlock { Text = "--", FontSize = 13.5, Foreground = new SolidColorBrush(p.Green), Margin = new Thickness(0, 0, 0, 4) };
+            _ramTotalText = new TextBlock { Text = "--", FontSize = 12.5, Foreground = new SolidColorBrush(p.TextMuted) };
             infoStack.Children.Add(_ramUsedText);
             infoStack.Children.Add(_ramAvailText);
             infoStack.Children.Add(_ramTotalText);
@@ -594,7 +595,7 @@ namespace KDiskAnalyser
             var dock = new DockPanel();
             var title = new TextBlock
             {
-                Text = "ТОП-15 ПРОЦЕССОВ ПО ПОТРЕБЛЕНИЮ ПАМЯТИ",
+                Text = LangManager.T("RamTopProcs"),
                 FontSize = 10.5,
                 FontWeight = FontWeights.Bold,
                 Foreground = new SolidColorBrush(p.TextMuted),
@@ -629,43 +630,24 @@ namespace KDiskAnalyser
             var row1 = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 0, 10) };
             row1.Children.Add(new TextBlock
             {
-                Text = "Диск для анализа:",
+                Text = LangManager.T("DriveForAnalysis"),
                 FontSize = 12.5,
                 Foreground = new SolidColorBrush(p.TextPrimary),
                 VerticalAlignment = VerticalAlignment.Center,
                 Margin = new Thickness(0, 0, 10, 0)
             });
 
-            _analyzerDriveCombo = new ComboBox { Width = 160, Height = 30, FontSize = 12.5, Margin = new Thickness(0, 0, 12, 0) };
+            _analyzerDriveCombo = new ComboBox { Width = 170, Height = 30, FontSize = 12.5, Margin = new Thickness(0, 0, 12, 0) };
             row1.Children.Add(_analyzerDriveCombo);
 
-            _btnStartAnalyze = new Button
-            {
-                Content = "Запустить анализ",
-                Background = new SolidColorBrush(p.Accent),
-                Foreground = Brushes.White,
-                FontWeight = FontWeights.SemiBold,
-                FontSize = 12.5,
-                Padding = new Thickness(14, 6, 14, 6),
-                BorderThickness = new Thickness(0),
-                Cursor = Cursors.Hand
-            };
+            _btnStartAnalyze = CreateStyledButton(LangManager.T("StartAnalysis"), p.Accent, Colors.White, p.Accent, new Thickness(14, 6, 14, 6), 12.5);
+            _btnStartAnalyze.FontWeight = FontWeights.SemiBold;
             _btnStartAnalyze.Click += delegate { StartAnalysis(); };
             row1.Children.Add(_btnStartAnalyze);
 
-            _btnStopAnalyze = new Button
-            {
-                Content = "Остановить",
-                Background = new SolidColorBrush(p.BgSubCard),
-                Foreground = new SolidColorBrush(p.TextPrimary),
-                BorderBrush = new SolidColorBrush(p.Border),
-                BorderThickness = new Thickness(1),
-                FontSize = 12,
-                Padding = new Thickness(12, 5, 12, 5),
-                Margin = new Thickness(8, 0, 0, 0),
-                Cursor = Cursors.Hand,
-                IsEnabled = false
-            };
+            _btnStopAnalyze = CreateStyledButton(LangManager.T("StopAnalysis"), p.BgSubCard, p.TextPrimary, p.Border, new Thickness(12, 6, 12, 6), 12);
+            _btnStopAnalyze.Margin = new Thickness(8, 0, 0, 0);
+            _btnStopAnalyze.IsEnabled = false;
             _btnStopAnalyze.Click += delegate { if (_analyzeCts != null) _analyzeCts.Cancel(); };
             row1.Children.Add(_btnStopAnalyze);
 
@@ -683,7 +665,7 @@ namespace KDiskAnalyser
             };
             _analyzeStatusText = new TextBlock
             {
-                Text = "Выберите диск и нажмите «Запустить анализ» для поиска крупных программ и папок.",
+                Text = LangManager.T("AnalysisHint"),
                 FontSize = 11.5,
                 Foreground = new SolidColorBrush(p.TextMuted),
                 Margin = new Thickness(0, 6, 0, 0)
@@ -704,7 +686,7 @@ namespace KDiskAnalyser
             var appsDock = new DockPanel();
             var appsTitle = new TextBlock
             {
-                Text = "КРУПНЫЕ ПРИЛОЖЕНИЯ И ИГРЫ",
+                Text = LangManager.T("HeavyAppsHeader"),
                 FontSize = 10.5,
                 FontWeight = FontWeights.Bold,
                 Foreground = new SolidColorBrush(p.TextMuted),
@@ -725,7 +707,7 @@ namespace KDiskAnalyser
             var foldersDock = new DockPanel();
             var foldersTitle = new TextBlock
             {
-                Text = "КРУПНЫЕ ПАПКИ НА ДИСКЕ",
+                Text = LangManager.T("HeavyFoldersHeader"),
                 FontSize = 10.5,
                 FontWeight = FontWeights.Bold,
                 Foreground = new SolidColorBrush(p.TextMuted),
@@ -757,18 +739,18 @@ namespace KDiskAnalyser
             var headerStack = new StackPanel { Margin = new Thickness(0, 0, 0, 14) };
             headerStack.Children.Add(new TextBlock
             {
-                Text = "КОНТРОЛЬ ВЕРСИЙ И ИСТОРИЯ ИЗМЕНЕНИЙ",
+                Text = LangManager.T("VersionsHeader"),
                 FontSize = 12,
                 FontWeight = FontWeights.Bold,
                 Foreground = new SolidColorBrush(p.Accent)
             });
             headerStack.Children.Add(new TextBlock
             {
-                Text = string.Format("Текущая сборка: KDiskAnalyser v{0} ({1})  •  Разработчик: {2}  •  Права: {3}",
+                Text = string.Format(LangManager.T("CurrentBuild"),
                     AppVersion.Current,
                     AppVersion.BuildDate,
                     AppVersion.Author,
-                    IsAdministrator() ? "Администратор" : "Обычный пользователь"),
+                    IsAdministrator() ? LangManager.T("AdminMode") : LangManager.T("UserMode")),
                 FontSize = 12.5,
                 Foreground = new SolidColorBrush(p.TextPrimary),
                 Margin = new Thickness(0, 4, 0, 0)
@@ -824,6 +806,131 @@ namespace KDiskAnalyser
             return grid;
         }
 
+        private Grid BuildSettingsView()
+        {
+            var p = ThemeManager.Current;
+            var grid = new Grid();
+            var card = CreateCard();
+            card.Padding = new Thickness(24);
+            var stack = new StackPanel { MaxWidth = 680, HorizontalAlignment = HorizontalAlignment.Left };
+
+            stack.Children.Add(new TextBlock
+            {
+                Text = LangManager.T("SettingsHeader"),
+                FontSize = 12,
+                FontWeight = FontWeights.Bold,
+                Foreground = new SolidColorBrush(p.Accent),
+                Margin = new Thickness(0, 0, 0, 18)
+            });
+
+            // Language section (Order: English, 中文, Русский)
+            var langBox = new Border
+            {
+                Background = new SolidColorBrush(p.BgSubCard),
+                BorderBrush = new SolidColorBrush(p.Border),
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(8),
+                Padding = new Thickness(16),
+                Margin = new Thickness(0, 0, 0, 14)
+            };
+            var langStack = new StackPanel();
+            langStack.Children.Add(new TextBlock
+            {
+                Text = LangManager.T("LanguageTitle"),
+                FontSize = 14,
+                FontWeight = FontWeights.SemiBold,
+                Foreground = new SolidColorBrush(p.TextPrimary)
+            });
+            langStack.Children.Add(new TextBlock
+            {
+                Text = LangManager.T("LanguageDesc"),
+                FontSize = 12,
+                Foreground = new SolidColorBrush(p.TextMuted),
+                Margin = new Thickness(0, 3, 0, 12)
+            });
+
+            var langBtns = new StackPanel { Orientation = Orientation.Horizontal };
+            var btnEn = CreateStyledButton("English",
+                LangManager.Current == AppLanguage.En ? p.Accent : p.BgCard,
+                LangManager.Current == AppLanguage.En ? Colors.White : p.TextPrimary,
+                LangManager.Current == AppLanguage.En ? p.Accent : p.Border,
+                new Thickness(16, 7, 16, 7), 12.5);
+            btnEn.Margin = new Thickness(0, 0, 8, 0);
+            btnEn.Click += delegate { SetLanguage(AppLanguage.En); };
+
+            var btnZh = CreateStyledButton("中文",
+                LangManager.Current == AppLanguage.Zh ? p.Accent : p.BgCard,
+                LangManager.Current == AppLanguage.Zh ? Colors.White : p.TextPrimary,
+                LangManager.Current == AppLanguage.Zh ? p.Accent : p.Border,
+                new Thickness(16, 7, 16, 7), 12.5);
+            btnZh.Margin = new Thickness(0, 0, 8, 0);
+            btnZh.Click += delegate { SetLanguage(AppLanguage.Zh); };
+
+            var btnRu = CreateStyledButton("Русский",
+                LangManager.Current == AppLanguage.Ru ? p.Accent : p.BgCard,
+                LangManager.Current == AppLanguage.Ru ? Colors.White : p.TextPrimary,
+                LangManager.Current == AppLanguage.Ru ? p.Accent : p.Border,
+                new Thickness(16, 7, 16, 7), 12.5);
+            btnRu.Click += delegate { SetLanguage(AppLanguage.Ru); };
+
+            langBtns.Children.Add(btnEn);
+            langBtns.Children.Add(btnZh);
+            langBtns.Children.Add(btnRu);
+            langStack.Children.Add(langBtns);
+            langBox.Child = langStack;
+            stack.Children.Add(langBox);
+
+            // Theme section
+            var themeBox = new Border
+            {
+                Background = new SolidColorBrush(p.BgSubCard),
+                BorderBrush = new SolidColorBrush(p.Border),
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(8),
+                Padding = new Thickness(16)
+            };
+            var themeStack = new StackPanel();
+            themeStack.Children.Add(new TextBlock
+            {
+                Text = LangManager.T("ThemeTitle"),
+                FontSize = 14,
+                FontWeight = FontWeights.SemiBold,
+                Foreground = new SolidColorBrush(p.TextPrimary)
+            });
+            themeStack.Children.Add(new TextBlock
+            {
+                Text = LangManager.T("ThemeDesc"),
+                FontSize = 12,
+                Foreground = new SolidColorBrush(p.TextMuted),
+                Margin = new Thickness(0, 3, 0, 12)
+            });
+            var themeBtns = new StackPanel { Orientation = Orientation.Horizontal };
+            var btnDark = CreateStyledButton(LangManager.T("DarkBtn"),
+                p.IsDark ? p.Accent : p.BgCard,
+                p.IsDark ? Colors.White : p.TextPrimary,
+                p.IsDark ? p.Accent : p.Border,
+                new Thickness(16, 7, 16, 7), 12.5);
+            btnDark.Margin = new Thickness(0, 0, 8, 0);
+            btnDark.Click += delegate { if (!ThemeManager.Current.IsDark) ToggleTheme(); };
+
+            var btnLight = CreateStyledButton(LangManager.T("LightBtn"),
+                !p.IsDark ? p.Accent : p.BgCard,
+                !p.IsDark ? Colors.White : p.TextPrimary,
+                !p.IsDark ? p.Accent : p.Border,
+                new Thickness(16, 7, 16, 7), 12.5);
+            btnLight.Click += delegate { if (ThemeManager.Current.IsDark) ToggleTheme(); };
+
+            themeBtns.Children.Add(btnDark);
+            themeBtns.Children.Add(btnLight);
+            themeStack.Children.Add(themeBtns);
+            themeBox.Child = themeStack;
+            stack.Children.Add(themeBox);
+
+            card.Child = stack;
+            grid.Children.Add(card);
+            return grid;
+        }
+
         private Border BuildFooter()
         {
             var p = ThemeManager.Current;
@@ -837,17 +944,17 @@ namespace KDiskAnalyser
             var grid = new Grid();
             grid.Children.Add(new TextBlock
             {
-                Text = string.Format("{0}  •  KDiskAnalyser v{1}  •  {2}",
+                Text = string.Format(LangManager.T("FooterLeft"),
                     AppVersion.Author,
                     AppVersion.Current,
-                    IsAdministrator() ? "Режим администратора" : "Пользовательский режим"),
+                    IsAdministrator() ? LangManager.T("AdminMode") : LangManager.T("UserMode")),
                 FontSize = 11,
                 Foreground = new SolidColorBrush(p.TextMuted),
                 VerticalAlignment = VerticalAlignment.Center
             });
             _footerSummary = new TextBlock
             {
-                Text = "Инициализация телеметрии...",
+                Text = LangManager.T("InitTelemetry"),
                 FontSize = 11,
                 Foreground = new SolidColorBrush(p.TextMuted),
                 HorizontalAlignment = HorizontalAlignment.Right,
@@ -860,8 +967,8 @@ namespace KDiskAnalyser
 
         private async void OnWindowLoaded(object sender, RoutedEventArgs e)
         {
-            _heroTitle.Text = "Сканирование дисков...";
-            _heroSubtitle.Text = "Чтение WMI / SMART...";
+            _heroTitle.Text = LangManager.T("ScanningDisks");
+            _heroSubtitle.Text = LangManager.T("ReadingWmi");
 
             var discovered = await Task.Run(delegate
             {
@@ -896,8 +1003,8 @@ namespace KDiskAnalyser
 
             if (_totalStorageText != null)
             {
-                _totalStorageText.Text = "Всего: " + FormatHelper.FormatBytes(totalAllBytes);
-                _totalStorageText.ToolTip = string.Format("Суммарно по всем дискам: {0} (свободно {1})",
+                _totalStorageText.Text = LangManager.T("TotalLabel") + FormatHelper.FormatBytes(totalAllBytes);
+                _totalStorageText.ToolTip = string.Format(LangManager.T("TotalTooltip"),
                     FormatHelper.FormatBytes(totalAllBytes),
                     FormatHelper.FormatBytes(freeAllBytes));
             }
@@ -981,7 +1088,7 @@ namespace KDiskAnalyser
             var botRow = new Grid();
             botRow.Children.Add(new TextBlock
             {
-                Text = FormatHelper.FormatBytes(disk.FreeBytes) + " своб.",
+                Text = FormatHelper.FormatBytes(disk.FreeBytes) + LangManager.T("FreeShort"),
                 FontSize = 10.5,
                 Foreground = new SolidColorBrush(p.TextMuted)
             });
@@ -1037,7 +1144,7 @@ namespace KDiskAnalyser
                 kv.Value.Background = new SolidColorBrush(active ? p.BgHover : p.BgSubCard);
             }
             _telemetry.StartWatchingDrive(disk.DriveLetter);
-            _fileWatchTitle.Text = "ЗАПИСЬ ФАЙЛОВ НА ДИСК " + disk.DriveLetter + " В РЕАЛЬНОМ ВРЕМЕНИ";
+            _fileWatchTitle.Text = string.Format(LangManager.T("FileWatchHeader"), disk.DriveLetter);
             UpdateSelectedDiskUI();
             UpdateFileActivityUI();
         }
@@ -1073,7 +1180,7 @@ namespace KDiskAnalyser
             }
 
             var ram = _telemetry.GetRamInfo(false);
-            _footerSummary.Text = string.Format("RAM: {0}/{1} ({2:F0}%)  |  Диски: Чтение {3}  Запись {4}",
+            _footerSummary.Text = string.Format(LangManager.T("FooterSummary"),
                 FormatHelper.FormatBytes(ram.UsedBytes),
                 FormatHelper.FormatBytes(ram.TotalBytes),
                 ram.UsedPercent,
@@ -1093,9 +1200,9 @@ namespace KDiskAnalyser
             if (d == null) return;
             var p = ThemeManager.Current;
 
-            _heroTitle.Text = "Диск " + d.DriveLetter + " (" + d.VolumeLabel + ")";
+            _heroTitle.Text = LangManager.T("DiskPrefix") + d.DriveLetter + " (" + d.VolumeLabel + ")";
             _heroSubtitle.Text = string.Format("{0}  •  {1} ({2})  •  {3}", d.PhysicalModel, d.MediaType, d.BusType, d.FileSystem);
-            _heroSpace.Text = string.Format("Свободно: {0} из {1} ({2:F1}% занято)",
+            _heroSpace.Text = string.Format(LangManager.T("FreeOfUsed"),
                 FormatHelper.FormatBytes(d.FreeBytes),
                 FormatHelper.FormatBytes(d.TotalBytes),
                 d.UsedPercent);
@@ -1106,21 +1213,27 @@ namespace KDiskAnalyser
             }
 
             var smartParts = new List<string>();
-            smartParts.Add(d.TemperatureC.HasValue ? ("Темп: " + d.TemperatureC.Value + " °C") : "Темп: н/д");
-            if (d.PowerOnHours.HasValue) smartParts.Add("Наработка: " + d.PowerOnHours.Value + " ч");
-            if (d.WearPercent.HasValue) smartParts.Add("Износ: " + d.WearPercent.Value + "%");
-            if (d.ReallocatedSectors.HasValue) smartParts.Add("Переназн. сектора: " + d.ReallocatedSectors.Value);
+            smartParts.Add(LangManager.T("TempLabel") + (d.TemperatureC.HasValue ? (d.TemperatureC.Value + " °C") : LangManager.T("NA")));
+            if (d.PowerOnHours.HasValue) smartParts.Add(string.Format(LangManager.T("HoursLabel"), d.PowerOnHours.Value));
+            if (d.WearPercent.HasValue) smartParts.Add(string.Format(LangManager.T("WearLabel"), d.WearPercent.Value));
+            if (d.ReallocatedSectors.HasValue) smartParts.Add(string.Format(LangManager.T("ReallocLabel"), d.ReallocatedSectors.Value));
             _heroSmartDetails.Text = string.Join("  •  ", smartParts);
 
-            _speedGauge.SetSpeed(d.ReadBytesPerSec + d.WriteBytesPerSec, "СКОРОСТЬ I/O");
+            _speedGauge.SetSpeed(d.ReadBytesPerSec + d.WriteBytesPerSec, LangManager.T("IoSpeedTitle"));
 
-            _healthRing.SetValue(d.HealthPercent, d.HasSmartData ? "SMART" : "НЕТ SMART", null);
+            _healthRing.SetValue(d.HealthPercent, d.HasSmartData ? LangManager.T("SmartLabel") : LangManager.T("NoSmartLabel"), null);
             Color hCol = p.TextMuted;
+            string stateTxt = LangManager.T("HealthNoData");
             if (d.HealthPercent.HasValue)
+            {
                 hCol = d.HealthPercent.Value >= 85 ? p.Green : (d.HealthPercent.Value >= 60 ? p.Amber : p.Red);
-            _healthDescText.Text = "Состояние: " + d.HealthStatusText;
+                stateTxt = d.HealthPercent.Value >= 90 ? LangManager.T("HealthExcellent")
+                    : (d.HealthPercent.Value >= 70 ? LangManager.T("HealthGood")
+                    : (d.HealthPercent.Value >= 45 ? LangManager.T("HealthWarning") : LangManager.T("HealthCritical")));
+            }
+            _healthDescText.Text = LangManager.T("HealthState") + stateTxt;
             _healthDescText.Foreground = new SolidColorBrush(hCol);
-            _healthSourceText.Text = "Источник: " + d.HealthSource;
+            _healthSourceText.Text = LangManager.T("SourceLabel") + d.HealthSource;
 
             _statReadText.Text = FormatHelper.FormatSpeed(d.ReadBytesPerSec);
             _statWriteText.Text = FormatHelper.FormatSpeed(d.WriteBytesPerSec);
@@ -1140,7 +1253,7 @@ namespace KDiskAnalyser
             {
                 _procIoList.Children.Add(new TextBlock
                 {
-                    Text = "Активных дисковых операций (> 0.5 КБ/с) сейчас нет.",
+                    Text = LangManager.T("NoProcIo"),
                     FontSize = 11.5,
                     Foreground = new SolidColorBrush(p.TextMuted),
                     Margin = new Thickness(2, 4, 2, 4)
@@ -1177,8 +1290,10 @@ namespace KDiskAnalyser
                 Color ioCol = proc.WriteBytesPerSec > proc.ReadBytesPerSec ? p.WriteAccent : p.Accent;
                 var ioTxt = new TextBlock
                 {
-                    Text = string.Format("Чт: {0}  |  Зп: {1}",
+                    Text = string.Format("{0}{1}  |  {2}{3}",
+                        LangManager.T("ReadShort"),
                         FormatHelper.FormatSpeed(proc.ReadBytesPerSec),
+                        LangManager.T("WriteShort"),
                         FormatHelper.FormatSpeed(proc.WriteBytesPerSec)),
                     FontSize = 11,
                     Foreground = new SolidColorBrush(ioCol),
@@ -1215,7 +1330,7 @@ namespace KDiskAnalyser
             {
                 _fileActivityList.Children.Add(new TextBlock
                 {
-                    Text = "Ожидание записи файлов на выбранный диск...",
+                    Text = LangManager.T("WaitingFileWrites"),
                     FontSize = 11.5,
                     Foreground = new SolidColorBrush(p.TextMuted),
                     Margin = new Thickness(2, 4, 2, 4)
@@ -1237,9 +1352,12 @@ namespace KDiskAnalyser
                     Foreground = new SolidColorBrush(p.TextMuted)
                 });
 
+                string actDisplay = item.Action == "Запись" ? LangManager.T("ActWrite")
+                    : (item.Action == "Создан" ? LangManager.T("ActCreate")
+                    : (item.Action == "Удалён" ? LangManager.T("ActDelete") : LangManager.T("ActRename")));
                 var actTxt = new TextBlock
                 {
-                    Text = item.Action,
+                    Text = actDisplay,
                     FontSize = 10.5,
                     FontWeight = FontWeights.SemiBold,
                     Foreground = new SolidColorBrush(item.Action == "Запись" || item.Action == "Создан" ? p.WriteAccent : p.TextMuted)
@@ -1266,10 +1384,10 @@ namespace KDiskAnalyser
         {
             var p = ThemeManager.Current;
             var ram = _telemetry.GetRamInfo(withProcesses);
-            _ramRing.SetValue(ram.UsedPercent, "ЗАНЯТО", ram.UsedPercent > 85 ? p.Red : p.Accent);
-            _ramUsedText.Text = string.Format("Занято: {0} ({1:F1}%)", FormatHelper.FormatBytes(ram.UsedBytes), ram.UsedPercent);
-            _ramAvailText.Text = "Свободно: " + FormatHelper.FormatBytes(ram.AvailableBytes);
-            _ramTotalText.Text = "Всего: " + FormatHelper.FormatBytes(ram.TotalBytes);
+            _ramRing.SetValue(ram.UsedPercent, LangManager.T("RamUsedRing"), ram.UsedPercent > 85 ? p.Red : p.Accent);
+            _ramUsedText.Text = string.Format(LangManager.T("RamUsed"), FormatHelper.FormatBytes(ram.UsedBytes), ram.UsedPercent);
+            _ramAvailText.Text = LangManager.T("RamAvail") + FormatHelper.FormatBytes(ram.AvailableBytes);
+            _ramTotalText.Text = LangManager.T("RamTotal") + FormatHelper.FormatBytes(ram.TotalBytes);
 
             if (withProcesses && ram.TopProcesses != null)
             {
@@ -1341,7 +1459,7 @@ namespace KDiskAnalyser
 
             if (res.HeavyApps.Count == 0)
             {
-                _heavyAppsPanel.Children.Add(new TextBlock { Text = "Крупных приложений не найдено.", Foreground = new SolidColorBrush(p.TextMuted), Margin = new Thickness(4) });
+                _heavyAppsPanel.Children.Add(new TextBlock { Text = LangManager.T("NoAppsFound"), Foreground = new SolidColorBrush(p.TextMuted), Margin = new Thickness(4) });
             }
             else
             {
@@ -1361,7 +1479,7 @@ namespace KDiskAnalyser
 
             if (res.HeavyFolders.Count == 0)
             {
-                _heavyFoldersPanel.Children.Add(new TextBlock { Text = "Папок не найдено.", Foreground = new SolidColorBrush(p.TextMuted), Margin = new Thickness(4) });
+                _heavyFoldersPanel.Children.Add(new TextBlock { Text = LangManager.T("NoFoldersFound"), Foreground = new SolidColorBrush(p.TextMuted), Margin = new Thickness(4) });
             }
             else
             {
@@ -1370,7 +1488,7 @@ namespace KDiskAnalyser
                 {
                     _heavyFoldersPanel.Children.Add(CreateResultRow(
                         fld.Name,
-                        string.Format("{0}  •  {1} файлов", fld.FullPath, fld.FileCount),
+                        string.Format(LangManager.T("FilesCount"), fld.FullPath, fld.FileCount),
                         FormatHelper.FormatBytes(fld.SizeBytes),
                         (double)fld.SizeBytes / maxFold,
                         p.WriteAccent,
@@ -1468,18 +1586,8 @@ namespace KDiskAnalyser
 
             if (!string.IsNullOrEmpty(openPath) && Directory.Exists(openPath))
             {
-                var openBtn = new Button
-                {
-                    Content = "Открыть",
-                    Background = new SolidColorBrush(p.BgHover),
-                    Foreground = new SolidColorBrush(p.TextPrimary),
-                    BorderBrush = new SolidColorBrush(p.Border),
-                    BorderThickness = new Thickness(1),
-                    Padding = new Thickness(8, 3, 8, 3),
-                    Margin = new Thickness(8, 0, 0, 0),
-                    FontSize = 11,
-                    Cursor = Cursors.Hand
-                };
+                var openBtn = CreateStyledButton(LangManager.T("OpenBtn"), p.BgHover, p.TextPrimary, p.Border, new Thickness(8, 3, 8, 3), 11);
+                openBtn.Margin = new Thickness(8, 0, 0, 0);
                 string target = openPath;
                 openBtn.Click += delegate { try { Process.Start("explorer.exe", target); } catch { } };
                 right.Children.Add(openBtn);
@@ -1498,13 +1606,15 @@ namespace KDiskAnalyser
             _viewRam.Visibility = idx == 1 ? Visibility.Visible : Visibility.Collapsed;
             _viewAnalyzer.Visibility = idx == 2 ? Visibility.Visible : Visibility.Collapsed;
             _viewVersions.Visibility = idx == 3 ? Visibility.Visible : Visibility.Collapsed;
+            _viewSettings.Visibility = idx == 4 ? Visibility.Visible : Visibility.Collapsed;
 
             StyleNavButton(_tabBtnDisks, idx == 0);
             StyleNavButton(_tabBtnRam, idx == 1);
             StyleNavButton(_tabBtnAnalyzer, idx == 2);
             StyleNavButton(_tabBtnVersions, idx == 3);
+            StyleNavButton(_tabBtnSettings, idx == 4);
 
-            FrameworkElement activeView = idx == 0 ? _viewDisks : (idx == 1 ? _viewRam : (idx == 2 ? _viewAnalyzer : _viewVersions));
+            FrameworkElement activeView = idx == 0 ? _viewDisks : (idx == 1 ? _viewRam : (idx == 2 ? _viewAnalyzer : (idx == 3 ? _viewVersions : _viewSettings)));
             AnimateViewEntrance(activeView);
 
             if (idx == 1) UpdateRamUI(true);
@@ -1513,6 +1623,20 @@ namespace KDiskAnalyser
         private void ToggleTheme()
         {
             ThemeManager.Current = ThemeManager.Current.IsDark ? ThemeManager.Light : ThemeManager.Dark;
+            SettingsManager.Save();
+            RebuildAllUI();
+        }
+
+        private void SetLanguage(AppLanguage lang)
+        {
+            if (LangManager.Current == lang) return;
+            LangManager.Current = lang;
+            SettingsManager.Save();
+            RebuildAllUI();
+        }
+
+        private void RebuildAllUI()
+        {
             BuildUI();
             PopulateDiskList();
             SwitchTab(_activeTab);
@@ -1549,18 +1673,51 @@ namespace KDiskAnalyser
 
         private static Button CreateNavButton(string text, bool active, RoutedEventHandler onClick)
         {
+            var btn = CreateStyledButton(text, Colors.Transparent, ThemeManager.Current.TextMuted, Colors.Transparent, new Thickness(12, 6, 12, 6), 12.5);
+            btn.FontWeight = FontWeights.SemiBold;
+            btn.Margin = new Thickness(3, 0, 3, 0);
+            StyleNavButton(btn, active);
+            btn.Click += onClick;
+            return btn;
+        }
+
+        private static Button CreateStyledButton(string text, Color bg, Color fg, Color borderCol, Thickness pad, double fontSize)
+        {
             var btn = new Button
             {
                 Content = text,
-                FontSize = 12.5,
-                FontWeight = FontWeights.SemiBold,
-                Padding = new Thickness(12, 6, 12, 6),
-                Margin = new Thickness(3, 0, 3, 0),
+                Background = new SolidColorBrush(bg),
+                Foreground = new SolidColorBrush(fg),
+                BorderBrush = new SolidColorBrush(borderCol),
                 BorderThickness = new Thickness(1),
+                Padding = pad,
+                FontSize = fontSize,
                 Cursor = Cursors.Hand
             };
-            StyleNavButton(btn, active);
-            btn.Click += onClick;
+
+            var tpl = new ControlTemplate(typeof(Button));
+            var borderFactory = new FrameworkElementFactory(typeof(Border), "bd");
+            borderFactory.SetValue(Border.BackgroundProperty, new TemplateBindingExtension(BackgroundProperty));
+            borderFactory.SetValue(Border.BorderBrushProperty, new TemplateBindingExtension(BorderBrushProperty));
+            borderFactory.SetValue(Border.BorderThicknessProperty, new TemplateBindingExtension(BorderThicknessProperty));
+            borderFactory.SetValue(Border.CornerRadiusProperty, new CornerRadius(5));
+            borderFactory.SetValue(Border.PaddingProperty, new TemplateBindingExtension(PaddingProperty));
+
+            var contentFactory = new FrameworkElementFactory(typeof(ContentPresenter));
+            contentFactory.SetValue(HorizontalAlignmentProperty, HorizontalAlignment.Center);
+            contentFactory.SetValue(VerticalAlignmentProperty, VerticalAlignment.Center);
+            borderFactory.AppendChild(contentFactory);
+            tpl.VisualTree = borderFactory;
+
+            var disabledTrigger = new Trigger { Property = IsEnabledProperty, Value = false };
+            disabledTrigger.Setters.Add(new Setter(OpacityProperty, 0.42));
+            tpl.Triggers.Add(disabledTrigger);
+
+            var hoverTrigger = new Trigger { Property = IsMouseOverProperty, Value = true };
+            hoverTrigger.Setters.Add(new Setter(OpacityProperty, 0.88));
+            tpl.Triggers.Add(hoverTrigger);
+
+            btn.Template = tpl;
             return btn;
         }
 

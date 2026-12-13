@@ -15,7 +15,7 @@ set FX=C:\Windows\Microsoft.NET\Framework64\v4.0.30319
   /r:"%FX%\System.Management.dll" ^
   /r:"%FX%\System.Core.dll" ^
   /r:"%FX%\System.dll" ^
-  src\Models.cs src\Theme.cs src\TelemetryService.cs src\DiskAnalyzer.cs src\Controls.cs src\MainWindow.cs src\App.cs
+  src\Models.cs src\Theme.cs src\Localization.cs src\TelemetryService.cs src\DiskAnalyzer.cs src\Controls.cs src\MainWindow.cs src\App.cs
 
 if %errorlevel% equ 0 (
     echo Build succeeded: KDiskAnalyser.exe

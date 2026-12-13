@@ -8,8 +8,8 @@ using System.Windows.Threading;
 [assembly: AssemblyCompany("KlyuchCode")]
 [assembly: AssemblyProduct("KDiskAnalyser")]
 [assembly: AssemblyCopyright("Copyright © 2026 KlyuchCode")]
-[assembly: AssemblyVersion("1.2.0.0")]
-[assembly: AssemblyFileVersion("1.2.0.0")]
+[assembly: AssemblyVersion("1.3.0.0")]
+[assembly: AssemblyFileVersion("1.3.0.0")]
 
 namespace KDiskAnalyser
 {
