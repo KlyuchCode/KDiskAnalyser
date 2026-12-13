@@ -12,7 +12,7 @@ namespace KDiskAnalyser
 
     public static class AppVersion
     {
-        public const string Current = "1.1.0";
+        public const string Current = "1.2.0";
         public const string BuildDate = "2026-12-13";
         public const string Author = "KlyuchCode";
 
@@ -20,6 +20,12 @@ namespace KDiskAnalyser
         {
             return new List<VersionEntry>
             {
+                new VersionEntry
+                {
+                    Version = "1.2.0",
+                    Date = "2026-12-13",
+                    Notes = "Добавлен суммарный объём всех дисков справа от «НАКОПИТЕЛИ»; добавлены индикаторы живой активности на карточках дисков, hover-эффекты, полоса заполнения в шапке диска и визуальные полосы нагрузки для процессов I/O."
+                },
                 new VersionEntry
                 {
                     Version = "1.1.0",

@@ -42,13 +42,16 @@ namespace KDiskAnalyser
 
         // Disks view elements
         private StackPanel _diskListPanel;
+        private TextBlock _totalStorageText;
         private readonly Dictionary<string, Border> _diskCardBorders = new Dictionary<string, Border>();
         private readonly Dictionary<string, TextBlock> _diskCardSpeeds = new Dictionary<string, TextBlock>();
+        private readonly Dictionary<string, Ellipse> _diskCardDots = new Dictionary<string, Ellipse>();
 
         private TextBlock _heroTitle;
         private TextBlock _heroSubtitle;
         private TextBlock _heroSpace;
         private TextBlock _heroSmartDetails;
+        private Border _heroCapFill;
         private SpeedGaugeControl _speedGauge;
         private HealthRingControl _healthRing;
         private TextBlock _healthDescText;
@@ -286,16 +289,26 @@ namespace KDiskAnalyser
             var leftCard = CreateCard();
             leftCard.Padding = new Thickness(10);
             var leftStack = new DockPanel();
-            var sideTitle = new TextBlock
+            var sideHeader = new Grid { Margin = new Thickness(4, 2, 4, 8) };
+            sideHeader.Children.Add(new TextBlock
             {
                 Text = "НАКОПИТЕЛИ",
                 FontSize = 10.5,
                 FontWeight = FontWeights.Bold,
                 Foreground = new SolidColorBrush(p.TextMuted),
-                Margin = new Thickness(4, 2, 4, 8)
+                VerticalAlignment = VerticalAlignment.Center
+            });
+            _totalStorageText = new TextBlock
+            {
+                Text = "",
+                FontSize = 10,
+                Foreground = new SolidColorBrush(p.TextMuted),
+                HorizontalAlignment = HorizontalAlignment.Right,
+                VerticalAlignment = VerticalAlignment.Center
             };
-            DockPanel.SetDock(sideTitle, Dock.Top);
-            leftStack.Children.Add(sideTitle);
+            sideHeader.Children.Add(_totalStorageText);
+            DockPanel.SetDock(sideHeader, Dock.Top);
+            leftStack.Children.Add(sideHeader);
 
             var scroll = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
             _diskListPanel = new StackPanel();
@@ -363,7 +376,27 @@ namespace KDiskAnalyser
             heroRight.Children.Add(_heroSmartDetails);
             Grid.SetColumn(heroRight, 1);
             heroGrid.Children.Add(heroRight);
-            heroCard.Child = heroGrid;
+
+            var heroWrap = new StackPanel();
+            heroWrap.Children.Add(heroGrid);
+            var heroCapTrack = new Border
+            {
+                Height = 4,
+                Background = new SolidColorBrush(p.Track),
+                CornerRadius = new CornerRadius(2),
+                Margin = new Thickness(0, 10, 0, 0)
+            };
+            _heroCapFill = new Border
+            {
+                Height = 4,
+                HorizontalAlignment = HorizontalAlignment.Left,
+                CornerRadius = new CornerRadius(2),
+                Background = new SolidColorBrush(p.Accent),
+                Width = 0
+            };
+            heroCapTrack.Child = _heroCapFill;
+            heroWrap.Children.Add(heroCapTrack);
+            heroCard.Child = heroWrap;
             Grid.SetRow(heroCard, 0);
             rightGrid.Children.Add(heroCard);
 
@@ -848,12 +881,25 @@ namespace KDiskAnalyser
             _diskListPanel.Children.Clear();
             _diskCardBorders.Clear();
             _diskCardSpeeds.Clear();
+            _diskCardDots.Clear();
             _analyzerDriveCombo.Items.Clear();
 
+            long totalAllBytes = 0;
+            long freeAllBytes = 0;
             foreach (var d in _disks)
             {
+                totalAllBytes += d.TotalBytes;
+                freeAllBytes += d.FreeBytes;
                 _analyzerDriveCombo.Items.Add(d.DriveLetter + " (" + d.VolumeLabel + ")");
                 _diskListPanel.Children.Add(CreateDiskSidebarCard(d));
+            }
+
+            if (_totalStorageText != null)
+            {
+                _totalStorageText.Text = "Всего: " + FormatHelper.FormatBytes(totalAllBytes);
+                _totalStorageText.ToolTip = string.Format("Суммарно по всем дискам: {0} (свободно {1})",
+                    FormatHelper.FormatBytes(totalAllBytes),
+                    FormatHelper.FormatBytes(freeAllBytes));
             }
 
             if (_analyzerDriveCombo.Items.Count > 0)
@@ -939,22 +985,44 @@ namespace KDiskAnalyser
                 FontSize = 10.5,
                 Foreground = new SolidColorBrush(p.TextMuted)
             });
+
+            var rightBot = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
+            var actDot = new Ellipse
+            {
+                Width = 6,
+                Height = 6,
+                Fill = new SolidColorBrush(p.Track),
+                Margin = new Thickness(0, 0, 5, 0),
+                VerticalAlignment = VerticalAlignment.Center
+            };
             var speedTxt = new TextBlock
             {
                 Text = "0 КБ/с",
                 FontSize = 10.5,
                 FontWeight = FontWeights.SemiBold,
-                Foreground = new SolidColorBrush(p.Accent),
-                HorizontalAlignment = HorizontalAlignment.Right
+                Foreground = new SolidColorBrush(p.Accent)
             };
-            botRow.Children.Add(speedTxt);
+            rightBot.Children.Add(actDot);
+            rightBot.Children.Add(speedTxt);
+            botRow.Children.Add(rightBot);
             stack.Children.Add(botRow);
 
             border.Child = stack;
+            border.MouseEnter += delegate
+            {
+                if (_selectedDisk == null || _selectedDisk.DriveLetter != disk.DriveLetter)
+                    border.Background = new SolidColorBrush(p.BgHover);
+            };
+            border.MouseLeave += delegate
+            {
+                if (_selectedDisk == null || _selectedDisk.DriveLetter != disk.DriveLetter)
+                    border.Background = new SolidColorBrush(p.BgSubCard);
+            };
             border.MouseLeftButtonDown += delegate { SelectDisk(disk); };
 
             _diskCardBorders[disk.DriveLetter] = border;
             _diskCardSpeeds[disk.DriveLetter] = speedTxt;
+            _diskCardDots[disk.DriveLetter] = actDot;
             return border;
         }
 
@@ -988,6 +1056,12 @@ namespace KDiskAnalyser
                 {
                     double sum = d.ReadBytesPerSec + d.WriteBytesPerSec;
                     sp.Text = sum > 1024 ? FormatHelper.FormatSpeed(sum) : "0 КБ/с";
+                    Ellipse dot;
+                    if (_diskCardDots.TryGetValue(d.DriveLetter, out dot))
+                    {
+                        var p = ThemeManager.Current;
+                        dot.Fill = new SolidColorBrush(sum > 4096 ? (d.WriteBytesPerSec > d.ReadBytesPerSec ? p.WriteAccent : p.Accent) : p.Track);
+                    }
                 }
             }
 
@@ -1025,6 +1099,11 @@ namespace KDiskAnalyser
                 FormatHelper.FormatBytes(d.FreeBytes),
                 FormatHelper.FormatBytes(d.TotalBytes),
                 d.UsedPercent);
+            if (_heroCapFill != null)
+            {
+                double maxW = Math.Max(200, ActualWidth - 360);
+                _heroCapFill.Width = Math.Max(4, maxW * (d.UsedPercent / 100.0));
+            }
 
             var smartParts = new List<string>();
             smartParts.Add(d.TemperatureC.HasValue ? ("Темп: " + d.TemperatureC.Value + " °C") : "Темп: н/д");
@@ -1069,9 +1148,18 @@ namespace KDiskAnalyser
                 return;
             }
 
+            double maxIo = list.Count > 0 ? Math.Max(1024.0, list[0].TotalBytesPerSec) : 1024.0;
             foreach (var proc in list)
             {
-                var row = new Grid { Margin = new Thickness(0, 0, 0, 5) };
+                var itemCard = new Border
+                {
+                    Background = new SolidColorBrush(p.BgSubCard),
+                    CornerRadius = new CornerRadius(4),
+                    Padding = new Thickness(8, 4, 8, 4),
+                    Margin = new Thickness(0, 0, 0, 4)
+                };
+                var stack = new StackPanel();
+                var row = new Grid();
                 row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
                 row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
@@ -1086,19 +1174,34 @@ namespace KDiskAnalyser
                 Grid.SetColumn(nameTxt, 0);
                 row.Children.Add(nameTxt);
 
+                Color ioCol = proc.WriteBytesPerSec > proc.ReadBytesPerSec ? p.WriteAccent : p.Accent;
                 var ioTxt = new TextBlock
                 {
                     Text = string.Format("Чт: {0}  |  Зп: {1}",
                         FormatHelper.FormatSpeed(proc.ReadBytesPerSec),
                         FormatHelper.FormatSpeed(proc.WriteBytesPerSec)),
                     FontSize = 11,
-                    Foreground = new SolidColorBrush(proc.WriteBytesPerSec > proc.ReadBytesPerSec ? p.WriteAccent : p.Accent),
+                    Foreground = new SolidColorBrush(ioCol),
                     Margin = new Thickness(8, 0, 0, 0)
                 };
                 Grid.SetColumn(ioTxt, 1);
                 row.Children.Add(ioTxt);
+                stack.Children.Add(row);
 
-                _procIoList.Children.Add(row);
+                var track = new Border { Height = 2.5, Background = new SolidColorBrush(p.Track), CornerRadius = new CornerRadius(1.5), Margin = new Thickness(0, 3, 0, 0) };
+                var fill = new Border
+                {
+                    Height = 2.5,
+                    HorizontalAlignment = HorizontalAlignment.Left,
+                    CornerRadius = new CornerRadius(1.5),
+                    Background = new SolidColorBrush(ioCol),
+                    Width = Math.Max(4, 340 * Math.Min(1.0, proc.TotalBytesPerSec / maxIo))
+                };
+                track.Child = fill;
+                stack.Children.Add(track);
+
+                itemCard.Child = stack;
+                _procIoList.Children.Add(itemCard);
             }
         }
 
