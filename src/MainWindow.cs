@@ -1273,6 +1273,7 @@ namespace KDiskAnalyser
 
             if (withProcesses && ram.TopProcesses != null)
             {
+                bool firstLoad = _ramProcessList.Children.Count == 0;
                 _ramProcessList.Children.Clear();
                 long maxWs = ram.TopProcesses.Count > 0 ? Math.Max(1, ram.TopProcesses[0].WorkingSetBytes) : 1;
                 foreach (var proc in ram.TopProcesses)
@@ -1283,7 +1284,8 @@ namespace KDiskAnalyser
                         FormatHelper.FormatBytes(proc.WorkingSetBytes),
                         (double)proc.WorkingSetBytes / maxWs,
                         p.Accent,
-                        null));
+                        null,
+                        firstLoad));
                 }
             }
         }
@@ -1352,7 +1354,8 @@ namespace KDiskAnalyser
                         FormatHelper.FormatBytes(app.SizeBytes),
                         (double)app.SizeBytes / maxApp,
                         p.Accent,
-                        app.Location));
+                        app.Location,
+                        true));
                 }
             }
 
@@ -1371,12 +1374,13 @@ namespace KDiskAnalyser
                         FormatHelper.FormatBytes(fld.SizeBytes),
                         (double)fld.SizeBytes / maxFold,
                         p.WriteAccent,
-                        fld.FullPath));
+                        fld.FullPath,
+                        true));
                 }
             }
         }
 
-        private Border CreateResultRow(string title, string sub, string sizeText, double ratio, Color barCol, string openPath)
+        private Border CreateResultRow(string title, string sub, string sizeText, double ratio, Color barCol, string openPath, bool animateBar)
         {
             var p = ThemeManager.Current;
             var card = new Border
@@ -1411,6 +1415,7 @@ namespace KDiskAnalyser
                 Margin = new Thickness(0, 1, 0, 5)
             });
 
+            double clamped = Math.Max(0.01, Math.Min(1.0, ratio));
             var track = new Border
             {
                 Height = 4,
@@ -1418,17 +1423,30 @@ namespace KDiskAnalyser
                 CornerRadius = new CornerRadius(2),
                 HorizontalAlignment = HorizontalAlignment.Stretch
             };
+            var barGrid = new Grid();
+            barGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(clamped, GridUnitType.Star) });
+            barGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.0 - clamped, GridUnitType.Star) });
+
             var fill = new Border
             {
                 Height = 4,
                 CornerRadius = new CornerRadius(2),
                 Background = new SolidColorBrush(barCol),
-                HorizontalAlignment = HorizontalAlignment.Left,
-                Width = 0
+                RenderTransformOrigin = new Point(0, 0.5)
             };
-            track.Child = fill;
+            if (animateBar)
+            {
+                var st = new ScaleTransform(0, 1);
+                fill.RenderTransform = st;
+                st.BeginAnimation(ScaleTransform.ScaleXProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(350))
+                {
+                    EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut }
+                });
+            }
+            Grid.SetColumn(fill, 0);
+            barGrid.Children.Add(fill);
+            track.Child = barGrid;
             left.Children.Add(track);
-            AnimateWidth(fill, Math.Max(6, 260 * Math.Min(1.0, ratio)), 400);
 
             Grid.SetColumn(left, 0);
             grid.Children.Add(left);
