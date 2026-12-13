@@ -266,9 +266,9 @@ namespace KDiskAnalyser
             _themeToggleBtn.Click += delegate { ToggleTheme(); };
             rightPanel.Children.Add(_themeToggleBtn);
 
-            rightPanel.Children.Add(CreateWinBtn("_", false, delegate { WindowState = WindowState.Minimized; }));
-            rightPanel.Children.Add(CreateWinBtn("[]", false, delegate { ToggleMaximize(); }));
-            rightPanel.Children.Add(CreateWinBtn("X", true, delegate { Close(); }));
+            rightPanel.Children.Add(CreateWinBtn("min", false, delegate { WindowState = WindowState.Minimized; }));
+            rightPanel.Children.Add(CreateWinBtn("max", false, delegate { ToggleMaximize(); }));
+            rightPanel.Children.Add(CreateWinBtn("close", true, delegate { Close(); }));
 
             Grid.SetColumn(rightPanel, 2);
             grid.Children.Add(rightPanel);
@@ -1554,23 +1554,80 @@ namespace KDiskAnalyser
             btn.Foreground = new SolidColorBrush(active ? p.Accent : p.TextMuted);
         }
 
-        private static Button CreateWinBtn(string text, bool isClose, RoutedEventHandler onClick)
+        private static Border CreateWinBtn(string kind, bool isClose, Action onClick)
         {
             var p = ThemeManager.Current;
-            var btn = new Button
+            var box = new Border
             {
-                Content = text,
-                Width = 32,
-                Height = 26,
+                Width = 36,
+                Height = 28,
+                CornerRadius = new CornerRadius(5),
                 Background = Brushes.Transparent,
-                Foreground = new SolidColorBrush(isClose ? p.Red : p.TextMuted),
-                BorderThickness = new Thickness(0),
-                FontSize = 12,
-                FontWeight = FontWeights.Bold,
+                Margin = new Thickness(2, 0, 0, 0),
                 Cursor = Cursors.Hand
             };
-            btn.Click += onClick;
-            return btn;
+
+            var strokeBrush = new SolidColorBrush(p.TextMuted);
+            UIElement icon;
+            if (kind == "min")
+            {
+                icon = new Line
+                {
+                    X1 = 0, Y1 = 0, X2 = 10, Y2 = 0,
+                    Stroke = strokeBrush,
+                    StrokeThickness = 1.4,
+                    HorizontalAlignment = HorizontalAlignment.Center,
+                    VerticalAlignment = VerticalAlignment.Center
+                };
+            }
+            else if (kind == "max")
+            {
+                icon = new Rectangle
+                {
+                    Width = 9,
+                    Height = 9,
+                    Stroke = strokeBrush,
+                    StrokeThickness = 1.3,
+                    HorizontalAlignment = HorizontalAlignment.Center,
+                    VerticalAlignment = VerticalAlignment.Center
+                };
+            }
+            else
+            {
+                var path = new System.Windows.Shapes.Path
+                {
+                    Stroke = strokeBrush,
+                    StrokeThickness = 1.4,
+                    StrokeStartLineCap = PenLineCap.Round,
+                    StrokeEndLineCap = PenLineCap.Round,
+                    Data = Geometry.Parse("M 0,0 L 9,9 M 9,0 L 0,9"),
+                    HorizontalAlignment = HorizontalAlignment.Center,
+                    VerticalAlignment = VerticalAlignment.Center
+                };
+                icon = path;
+            }
+
+            box.Child = icon;
+            box.MouseEnter += delegate
+            {
+                if (isClose)
+                {
+                    box.Background = new SolidColorBrush(Color.FromRgb(232, 17, 35));
+                    ((Shape)icon).Stroke = Brushes.White;
+                }
+                else
+                {
+                    box.Background = new SolidColorBrush(p.BgHover);
+                    ((Shape)icon).Stroke = new SolidColorBrush(p.TextPrimary);
+                }
+            };
+            box.MouseLeave += delegate
+            {
+                box.Background = Brushes.Transparent;
+                ((Shape)icon).Stroke = new SolidColorBrush(p.TextMuted);
+            };
+            box.MouseLeftButtonUp += delegate { onClick(); };
+            return box;
         }
 
         private static Border CreateCard()
