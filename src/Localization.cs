@@ -137,7 +137,7 @@ namespace KDiskAnalyser
 
     public static class SettingsManager
     {
-        public static string UpdateRepo = "KlyuchCode/KDiskAnalyser";
+        public const string UpdateRepo = "KlyuchCode/KDiskAnalyser";
         public static DateTime LastUpdateCheckUtc = DateTime.MinValue;
 
         private static readonly string SettingsPath = Path.Combine(
@@ -164,10 +164,6 @@ namespace KDiskAnalyser
                     else if (k == "Theme")
                     {
                         ThemeManager.Current = (v == "Light") ? ThemeManager.Light : ThemeManager.Dark;
-                    }
-                    else if (k == "UpdateRepo" && !string.IsNullOrWhiteSpace(v))
-                    {
-                        UpdateRepo = v;
                     }
                     else if (k == "LastUpdateCheckUtc")
                     {

@@ -1,18 +1,52 @@
 # KDiskAnalyser
 
-**KlyuchCode** • Open Source (MIT License) • v1.1.0
+**by KlyuchCode** • Open Source (MIT License) • **v1.5.0**
 
-Лёгкая и строгая утилита для Windows (`.exe` без внешних зависимостей) для мониторинга дисков, диагностики SMART, контроля активных процессов (I/O), отслеживания записываемых файлов в реальном времени, мониторинга RAM и анализа занятого места.
+Lightweight, dependency-free Windows utility (`.exe`) for real-time disk telemetry, SMART diagnostics, live per-process disk I/O monitoring, real-time file write tracking, RAM monitoring, and space analysis.
 
-## Основные возможности
-- **Автозапуск от имени администратора** (`app.manifest`) для доступа к полным данным SMART и системным процессам.
-- **Прозрачная диагностика SMART**: отображает источник данных (`SMART + Windows Storage WMI` / `Нет SMART`), температуру, наработку (ч), износ SSD (%) и переназначенные сектора.
-- **Live-монитор процессов и файлов**: показывает какие процессы прямо сейчас читают/пишут на диски (КБ/с, МБ/с) и какие файлы записываются на выбранный диск в реальном времени.
-- **Тёмная и Светлая темы**: строгий интерфейс без лишнего визуального шума с плавными анимациями.
-- **Анализ пространства**: поиск самых крупных приложений, игр и папок на выбранном диске.
-- **Контроль версий**: встроенная вкладка **Версии** + `CHANGELOG.md` + Git-теги.
+---
 
-## Сборка
+## Download
+
+Go to [**Releases → Latest**](https://github.com/KlyuchCode/KDiskAnalyser/releases/latest) and download:
+- **`KDiskAnalyser_Setup.exe`** — Installer (recommended for new users; creates shortcuts & registers in Windows Apps)
+- **`KDiskAnalyser.exe`** — Standalone portable executable
+
+> Runs with Administrator privileges (`requireAdministrator`) to access full SMART attributes and system process I/O counters.
+
+---
+
+## Features
+
+- **Real-Time Disk Monitor**:
+  - Live Read / Write speedometers, 60-second dual-channel speed graph, Disk Active %, and I/O Queue length.
+  - Total combined storage across all PC drives.
+- **Transparent SMART Diagnostics**:
+  - Parses raw SMART attributes (`MSStorageDriver_FailurePredictData`) and `MSFT_StorageReliabilityCounter`.
+  - Clearly shows the telemetry source (`SMART + Windows Storage WMI` or `No SMART`), Temperature (°C), Power-On Hours, SSD Wear %, and Reallocated Sectors.
+- **Live Process I/O & File Writes**:
+  - Tracks which processes are reading/writing to disks right now (`GetProcessIoCounters`).
+  - Displays a live stream of files being written/created/modified on the selected drive (`FileSystemWatcher`).
+- **Memory (RAM) Monitor**:
+  - Live RAM usage ring and Top-15 memory-consuming processes.
+- **Space Analyser**:
+  - Scans installed apps/games and largest folders on any drive with quick Explorer access.
+- **Themes & Languages**:
+  - Strict **Dark** and **Light** themes.
+  - Full UI localization: **English**, **中文**, **Русский**.
+- **Built-in Auto-Updater**:
+  - Automatically checks GitHub Releases on startup and every 24 hours, plus 1-click update from a local `.exe` file.
+
+---
+
+## Build from Source
+
+No Visual Studio required — uses the built-in .NET Framework 4.x compiler on Windows 10/11:
+
 ```bat
 build.bat
 ```
+
+## License
+
+[MIT License](LICENSE) © 2026 KlyuchCode

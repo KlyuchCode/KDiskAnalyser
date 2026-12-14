@@ -94,7 +94,6 @@ namespace KDiskAnalyser
         // Footer
         private TextBlock _footerSummary;
         private TextBlock _updateStatusText;
-        private TextBox _updateRepoBox;
 
         public MainWindow()
         {
@@ -834,20 +833,23 @@ namespace KDiskAnalyser
                 VerticalAlignment = VerticalAlignment.Center,
                 Margin = new Thickness(0, 0, 8, 0)
             });
-            _updateRepoBox = new TextBox
+            updRow.Children.Add(new Border
             {
-                Text = SettingsManager.UpdateRepo,
-                Width = 220,
-                Height = 28,
-                Padding = new Thickness(6, 4, 6, 4),
                 Background = new SolidColorBrush(p.BgCard),
-                Foreground = new SolidColorBrush(p.TextPrimary),
                 BorderBrush = new SolidColorBrush(p.Border),
                 BorderThickness = new Thickness(1),
-                FontSize = 12,
-                Margin = new Thickness(0, 0, 10, 0)
-            };
-            updRow.Children.Add(_updateRepoBox);
+                CornerRadius = new CornerRadius(4),
+                Padding = new Thickness(10, 5, 10, 5),
+                Margin = new Thickness(0, 0, 10, 0),
+                VerticalAlignment = VerticalAlignment.Center,
+                Child = new TextBlock
+                {
+                    Text = SettingsManager.UpdateRepo,
+                    FontSize = 12,
+                    FontWeight = FontWeights.SemiBold,
+                    Foreground = new SolidColorBrush(p.TextPrimary)
+                }
+            });
 
             var btnOnlineUpd = CreateStyledButton(LangManager.T("CheckOnlineBtn"), p.Accent, Colors.White, p.Accent, new Thickness(12, 5, 12, 5), 12);
             btnOnlineUpd.Margin = new Thickness(0, 0, 8, 0);
@@ -1794,7 +1796,9 @@ namespace KDiskAnalyser
                 SettingsManager.Save();
 
                 var tagMatch = Regex.Match(json, "\"tag_name\"\\s*:\\s*\"v?([^\"]+)\"");
-                var exeMatch = Regex.Match(json, "\"browser_download_url\"\\s*:\\s*\"([^\"]+\\.exe)\"", RegexOptions.IgnoreCase);
+                var exeMatch = Regex.Match(json, "\"browser_download_url\"\\s*:\\s*\"([^\"]+/KDiskAnalyser\\.exe)\"", RegexOptions.IgnoreCase);
+                if (!exeMatch.Success)
+                    exeMatch = Regex.Match(json, "\"browser_download_url\"\\s*:\\s*\"([^\"]+\\.exe)\"", RegexOptions.IgnoreCase);
                 if (!tagMatch.Success || !exeMatch.Success) return;
 
                 string remoteVerStr = tagMatch.Groups[1].Value.Trim();
@@ -1836,10 +1840,7 @@ namespace KDiskAnalyser
 
         private async void CheckOnlineUpdate()
         {
-            string repo = (_updateRepoBox != null ? _updateRepoBox.Text.Trim() : SettingsManager.UpdateRepo);
-            if (string.IsNullOrEmpty(repo)) return;
-            SettingsManager.UpdateRepo = repo;
-            SettingsManager.Save();
+            string repo = SettingsManager.UpdateRepo;
 
             _updateStatusText.Text = LangManager.T("CheckingUpdate");
             try
@@ -1870,7 +1871,9 @@ namespace KDiskAnalyser
                     return;
                 }
 
-                var exeMatch = Regex.Match(json, "\"browser_download_url\"\\s*:\\s*\"([^\"]+\\.exe)\"", RegexOptions.IgnoreCase);
+                var exeMatch = Regex.Match(json, "\"browser_download_url\"\\s*:\\s*\"([^\"]+/KDiskAnalyser\\.exe)\"", RegexOptions.IgnoreCase);
+                if (!exeMatch.Success)
+                    exeMatch = Regex.Match(json, "\"browser_download_url\"\\s*:\\s*\"([^\"]+\\.exe)\"", RegexOptions.IgnoreCase);
                 if (!exeMatch.Success)
                 {
                     _updateStatusText.Text = string.Format(LangManager.T("UpdateError"), "No .exe asset in release v" + remoteVerStr);
