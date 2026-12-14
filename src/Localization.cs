@@ -110,7 +110,17 @@ namespace KDiskAnalyser
 
             { "FooterLeft", new[] { "{0}  •  KDiskAnalyser v{1}  •  {2}", "{0}  •  KDiskAnalyser v{1}  •  {2}", "{0}  •  KDiskAnalyser v{1}  •  {2}" } },
             { "FooterSummary", new[] { "RAM: {0}/{1} ({2:F0}%)  |  Disks: R {3}  W {4}", "内存: {0}/{1} ({2:F0}%)  |  磁盘: 读 {3}  写 {4}", "RAM: {0}/{1} ({2:F0}%)  |  Диски: Чтение {3}  Запись {4}" } },
-            { "InitTelemetry", new[] { "Initializing telemetry...", "正在初始化遥测...", "Инициализация телеметрии..." } }
+            { "InitTelemetry", new[] { "Initializing telemetry...", "正在初始化遥测...", "Инициализация телеметрии..." } },
+
+            { "UpdaterTitle", new[] { "Update Application", "更新应用", "Обновление приложения" } },
+            { "UpdaterDesc", new[] { "Check GitHub Releases or select a new KDiskAnalyser.exe file to update in-place.", "从 GitHub Releases 检查更新，或选择新的 KDiskAnalyser.exe 文件一键覆盖更新。", "Проверьте обновления на GitHub или выберите новый файл KDiskAnalyser.exe для замены в 1 клик." } },
+            { "CheckOnlineBtn", new[] { "Check Online (GitHub)", "在线检查更新", "Проверить онлайн (GitHub)" } },
+            { "UpdateFromFileBtn", new[] { "Update from .exe file", "从 .exe 文件更新", "Обновить из файла (.exe)" } },
+            { "CheckingUpdate", new[] { "Checking for updates...", "正在检查更新...", "Проверка обновлений..." } },
+            { "UpToDate", new[] { "You have the latest version (v{0}).", "当前已是最新版本 (v{0})。", "У вас установлена актуальная версия (v{0})." } },
+            { "UpdateAvailable", new[] { "New version v{0} found! Downloading...", "发现新版本 v{0}！正在下载...", "Найдена новая версия v{0}! Загрузка..." } },
+            { "UpdateError", new[] { "Update check failed: {0}", "更新失败: {0}", "Ошибка обновления: {0}" } },
+            { "RepoLabel", new[] { "GitHub Repo:", "GitHub 仓库:", "GitHub репозиторий:" } }
         };
 
         public static string T(string key)
@@ -124,6 +134,8 @@ namespace KDiskAnalyser
 
     public static class SettingsManager
     {
+        public static string UpdateRepo = "KlyuchCode/KDiskAnalyser";
+
         private static readonly string SettingsPath = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
             "KDiskAnalyser", "settings.ini");
@@ -149,6 +161,10 @@ namespace KDiskAnalyser
                     {
                         ThemeManager.Current = (v == "Light") ? ThemeManager.Light : ThemeManager.Dark;
                     }
+                    else if (k == "UpdateRepo" && !string.IsNullOrWhiteSpace(v))
+                    {
+                        UpdateRepo = v;
+                    }
                 }
             }
             catch { }
@@ -161,7 +177,8 @@ namespace KDiskAnalyser
                 string dir = Path.GetDirectoryName(SettingsPath);
                 if (!Directory.Exists(dir)) Directory.CreateDirectory(dir);
                 string content = "Language=" + LangManager.Current + Environment.NewLine +
-                                 "Theme=" + (ThemeManager.Current.IsDark ? "Dark" : "Light") + Environment.NewLine;
+                                 "Theme=" + (ThemeManager.Current.IsDark ? "Dark" : "Light") + Environment.NewLine +
+                                 "UpdateRepo=" + UpdateRepo + Environment.NewLine;
                 File.WriteAllText(SettingsPath, content);
             }
             catch { }

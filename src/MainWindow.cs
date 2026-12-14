@@ -3,7 +3,9 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Net;
 using System.Security.Principal;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
@@ -86,6 +88,8 @@ namespace KDiskAnalyser
 
         // Footer
         private TextBlock _footerSummary;
+        private TextBlock _updateStatusText;
+        private TextBox _updateRepoBox;
 
         public MainWindow()
         {
@@ -190,15 +194,37 @@ namespace KDiskAnalyser
 
             // Brand
             var brandPanel = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-            var mark = new Border
+            var logoBox = new Border
             {
-                Width = 10,
-                Height = 18,
-                Background = new SolidColorBrush(p.Accent),
-                CornerRadius = new CornerRadius(2),
+                Width = 22,
+                Height = 22,
+                Background = new SolidColorBrush(Color.FromRgb(25, 28, 34)),
+                BorderBrush = new SolidColorBrush(Color.FromRgb(56, 62, 74)),
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(5),
                 Margin = new Thickness(0, 0, 10, 0)
             };
-            brandPanel.Children.Add(mark);
+            var logoGrid = new Grid();
+            logoGrid.Children.Add(new System.Windows.Shapes.Path
+            {
+                Stroke = new SolidColorBrush(p.Accent),
+                StrokeThickness = 2.2,
+                StrokeStartLineCap = PenLineCap.Round,
+                StrokeEndLineCap = PenLineCap.Round,
+                Data = Geometry.Parse("M 5,15 A 6.5,6.5 0 1 1 15.5,14"),
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center
+            });
+            logoGrid.Children.Add(new Ellipse
+            {
+                Width = 4.5,
+                Height = 4.5,
+                Fill = new SolidColorBrush(p.Accent),
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center
+            });
+            logoBox.Child = logoGrid;
+            brandPanel.Children.Add(logoBox);
             brandPanel.Children.Add(new TextBlock
             {
                 Text = "KDiskAnalyser",
@@ -245,14 +271,14 @@ namespace KDiskAnalyser
             _tabBtnDisks = CreateNavButton(LangManager.T("TabDisks"), _activeTab == 0, delegate { SwitchTab(0); });
             _tabBtnRam = CreateNavButton(LangManager.T("TabRam"), _activeTab == 1, delegate { SwitchTab(1); });
             _tabBtnAnalyzer = CreateNavButton(LangManager.T("TabAnalyzer"), _activeTab == 2, delegate { SwitchTab(2); });
-            _tabBtnVersions = CreateNavButton(LangManager.T("TabVersions"), _activeTab == 3, delegate { SwitchTab(3); });
-            _tabBtnSettings = CreateNavButton(LangManager.T("TabSettings"), _activeTab == 4, delegate { SwitchTab(4); });
+            _tabBtnSettings = CreateNavButton(LangManager.T("TabSettings"), _activeTab == 3, delegate { SwitchTab(3); });
+            _tabBtnVersions = CreateNavButton(LangManager.T("TabVersions"), _activeTab == 4, delegate { SwitchTab(4); });
 
             navPanel.Children.Add(_tabBtnDisks);
             navPanel.Children.Add(_tabBtnRam);
             navPanel.Children.Add(_tabBtnAnalyzer);
-            navPanel.Children.Add(_tabBtnVersions);
             navPanel.Children.Add(_tabBtnSettings);
+            navPanel.Children.Add(_tabBtnVersions);
             Grid.SetColumn(navPanel, 1);
             grid.Children.Add(navPanel);
 
@@ -757,6 +783,79 @@ namespace KDiskAnalyser
             });
             DockPanel.SetDock(headerStack, Dock.Top);
             dock.Children.Add(headerStack);
+
+            // Updater Box
+            var updBox = new Border
+            {
+                Background = new SolidColorBrush(p.BgSubCard),
+                BorderBrush = new SolidColorBrush(p.Border),
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(6),
+                Padding = new Thickness(14, 12, 14, 12),
+                Margin = new Thickness(0, 0, 0, 14)
+            };
+            var updStack = new StackPanel();
+            updStack.Children.Add(new TextBlock
+            {
+                Text = LangManager.T("UpdaterTitle"),
+                FontSize = 13.5,
+                FontWeight = FontWeights.SemiBold,
+                Foreground = new SolidColorBrush(p.TextPrimary)
+            });
+            updStack.Children.Add(new TextBlock
+            {
+                Text = LangManager.T("UpdaterDesc"),
+                FontSize = 11.5,
+                Foreground = new SolidColorBrush(p.TextMuted),
+                Margin = new Thickness(0, 2, 0, 10)
+            });
+
+            var updRow = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+            updRow.Children.Add(new TextBlock
+            {
+                Text = LangManager.T("RepoLabel"),
+                FontSize = 12,
+                Foreground = new SolidColorBrush(p.TextMuted),
+                VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(0, 0, 8, 0)
+            });
+            _updateRepoBox = new TextBox
+            {
+                Text = SettingsManager.UpdateRepo,
+                Width = 220,
+                Height = 28,
+                Padding = new Thickness(6, 4, 6, 4),
+                Background = new SolidColorBrush(p.BgCard),
+                Foreground = new SolidColorBrush(p.TextPrimary),
+                BorderBrush = new SolidColorBrush(p.Border),
+                BorderThickness = new Thickness(1),
+                FontSize = 12,
+                Margin = new Thickness(0, 0, 10, 0)
+            };
+            updRow.Children.Add(_updateRepoBox);
+
+            var btnOnlineUpd = CreateStyledButton(LangManager.T("CheckOnlineBtn"), p.Accent, Colors.White, p.Accent, new Thickness(12, 5, 12, 5), 12);
+            btnOnlineUpd.Margin = new Thickness(0, 0, 8, 0);
+            btnOnlineUpd.Click += delegate { CheckOnlineUpdate(); };
+            updRow.Children.Add(btnOnlineUpd);
+
+            var btnFileUpd = CreateStyledButton(LangManager.T("UpdateFromFileBtn"), p.BgCard, p.TextPrimary, p.Border, new Thickness(12, 5, 12, 5), 12);
+            btnFileUpd.Click += delegate { UpdateFromLocalFile(); };
+            updRow.Children.Add(btnFileUpd);
+
+            updStack.Children.Add(updRow);
+
+            _updateStatusText = new TextBlock
+            {
+                Text = "",
+                FontSize = 11.5,
+                Foreground = new SolidColorBrush(p.Accent),
+                Margin = new Thickness(0, 8, 0, 0)
+            };
+            updStack.Children.Add(_updateStatusText);
+            updBox.Child = updStack;
+            DockPanel.SetDock(updBox, Dock.Top);
+            dock.Children.Add(updBox);
 
             var scroll = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
             var list = new StackPanel();
@@ -1605,19 +1704,129 @@ namespace KDiskAnalyser
             _viewDisks.Visibility = idx == 0 ? Visibility.Visible : Visibility.Collapsed;
             _viewRam.Visibility = idx == 1 ? Visibility.Visible : Visibility.Collapsed;
             _viewAnalyzer.Visibility = idx == 2 ? Visibility.Visible : Visibility.Collapsed;
-            _viewVersions.Visibility = idx == 3 ? Visibility.Visible : Visibility.Collapsed;
-            _viewSettings.Visibility = idx == 4 ? Visibility.Visible : Visibility.Collapsed;
+            _viewSettings.Visibility = idx == 3 ? Visibility.Visible : Visibility.Collapsed;
+            _viewVersions.Visibility = idx == 4 ? Visibility.Visible : Visibility.Collapsed;
 
             StyleNavButton(_tabBtnDisks, idx == 0);
             StyleNavButton(_tabBtnRam, idx == 1);
             StyleNavButton(_tabBtnAnalyzer, idx == 2);
-            StyleNavButton(_tabBtnVersions, idx == 3);
-            StyleNavButton(_tabBtnSettings, idx == 4);
+            StyleNavButton(_tabBtnSettings, idx == 3);
+            StyleNavButton(_tabBtnVersions, idx == 4);
 
-            FrameworkElement activeView = idx == 0 ? _viewDisks : (idx == 1 ? _viewRam : (idx == 2 ? _viewAnalyzer : (idx == 3 ? _viewVersions : _viewSettings)));
+            FrameworkElement activeView = idx == 0 ? _viewDisks : (idx == 1 ? _viewRam : (idx == 2 ? _viewAnalyzer : (idx == 3 ? _viewSettings : _viewVersions)));
             AnimateViewEntrance(activeView);
 
             if (idx == 1) UpdateRamUI(true);
+        }
+
+        private async void CheckOnlineUpdate()
+        {
+            string repo = (_updateRepoBox != null ? _updateRepoBox.Text.Trim() : SettingsManager.UpdateRepo);
+            if (string.IsNullOrEmpty(repo)) return;
+            SettingsManager.UpdateRepo = repo;
+            SettingsManager.Save();
+
+            _updateStatusText.Text = LangManager.T("CheckingUpdate");
+            try
+            {
+                ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072; // TLS 1.2
+                string apiUrl = "https://api.github.com/repos/" + repo + "/releases/latest";
+                string json = await Task.Run(delegate
+                {
+                    using (var wc = new WebClient())
+                    {
+                        wc.Headers.Add("User-Agent", "KDiskAnalyser/" + AppVersion.Current);
+                        return wc.DownloadString(apiUrl);
+                    }
+                });
+
+                var tagMatch = Regex.Match(json, "\"tag_name\"\\s*:\\s*\"v?([^\"]+)\"");
+                if (!tagMatch.Success)
+                {
+                    _updateStatusText.Text = string.Format(LangManager.T("UpdateError"), "No release tag found");
+                    return;
+                }
+
+                string remoteVerStr = tagMatch.Groups[1].Value.Trim();
+                Version remoteVer, localVer;
+                if (Version.TryParse(remoteVerStr, out remoteVer) && Version.TryParse(AppVersion.Current, out localVer) && remoteVer <= localVer)
+                {
+                    _updateStatusText.Text = string.Format(LangManager.T("UpToDate"), AppVersion.Current);
+                    return;
+                }
+
+                var exeMatch = Regex.Match(json, "\"browser_download_url\"\\s*:\\s*\"([^\"]+\\.exe)\"", RegexOptions.IgnoreCase);
+                if (!exeMatch.Success)
+                {
+                    _updateStatusText.Text = string.Format(LangManager.T("UpdateError"), "No .exe asset in release v" + remoteVerStr);
+                    return;
+                }
+
+                string dlUrl = exeMatch.Groups[1].Value;
+                _updateStatusText.Text = string.Format(LangManager.T("UpdateAvailable"), remoteVerStr);
+
+                string tempExe = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "KDiskAnalyser_update.exe");
+                await Task.Run(delegate
+                {
+                    using (var wc = new WebClient())
+                    {
+                        wc.Headers.Add("User-Agent", "KDiskAnalyser/" + AppVersion.Current);
+                        wc.DownloadFile(dlUrl, tempExe);
+                    }
+                });
+
+                ApplyExeUpdate(tempExe);
+            }
+            catch (Exception ex)
+            {
+                _updateStatusText.Text = string.Format(LangManager.T("UpdateError"), ex.Message);
+            }
+        }
+
+        private void UpdateFromLocalFile()
+        {
+            var dlg = new Microsoft.Win32.OpenFileDialog
+            {
+                Title = LangManager.T("UpdateFromFileBtn"),
+                Filter = "KDiskAnalyser (*.exe)|*.exe",
+                CheckFileExists = true
+            };
+            if (dlg.ShowDialog() == true)
+            {
+                ApplyExeUpdate(dlg.FileName);
+            }
+        }
+
+        private void ApplyExeUpdate(string sourceExe)
+        {
+            try
+            {
+                string currentExe = Process.GetCurrentProcess().MainModule.FileName;
+                if (string.Equals(System.IO.Path.GetFullPath(sourceExe), System.IO.Path.GetFullPath(currentExe), StringComparison.OrdinalIgnoreCase))
+                    return;
+
+                string batPath = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "kdisk_self_update.bat");
+                string script = string.Format(
+                    "@echo off\r\n" +
+                    "timeout /t 1 /nobreak >nul\r\n" +
+                    "copy /y \"{0}\" \"{1}\" >nul\r\n" +
+                    "start \"\" \"{1}\"\r\n" +
+                    "del \"%~f0\"\r\n",
+                    sourceExe, currentExe);
+
+                File.WriteAllText(batPath, script, System.Text.Encoding.Default);
+                Process.Start(new ProcessStartInfo
+                {
+                    FileName = batPath,
+                    CreateNoWindow = true,
+                    UseShellExecute = false
+                });
+                Close();
+            }
+            catch (Exception ex)
+            {
+                _updateStatusText.Text = string.Format(LangManager.T("UpdateError"), ex.Message);
+            }
         }
 
         private void ToggleTheme()

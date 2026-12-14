@@ -12,14 +12,20 @@ namespace KDiskAnalyser
 
     public static class AppVersion
     {
-        public const string Current = "1.3.0";
-        public const string BuildDate = "2026-12-13";
+        public const string Current = "1.4.0";
+        public const string BuildDate = "2026-12-14";
         public const string Author = "KlyuchCode";
 
         public static List<VersionEntry> GetHistory()
         {
             return new List<VersionEntry>
             {
+                new VersionEntry
+                {
+                    Version = "1.4.0",
+                    Date = "2026-12-14",
+                    Notes = "Логотип приложения в шапке вместо синего квадрата; вкладка «Версии» перенесена после «Настроек»; встроенное автообновление (проверка GitHub Releases и обновление из файла .exe в 1 клик)."
+                },
                 new VersionEntry
                 {
                     Version = "1.3.0",
