@@ -1801,7 +1801,8 @@ namespace KDiskAnalyser
                 box.Background = Brushes.Transparent;
                 ((Shape)icon).Stroke = new SolidColorBrush(p.TextMuted);
             };
-            box.MouseLeftButtonUp += delegate { onClick(); };
+            box.MouseLeftButtonDown += delegate(object s, MouseButtonEventArgs e) { e.Handled = true; };
+            box.MouseLeftButtonUp += delegate(object s, MouseButtonEventArgs e) { e.Handled = true; onClick(); };
             return box;
         }
 
