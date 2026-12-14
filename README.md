@@ -31,23 +31,23 @@
 ### 1. Disk Monitor & Live I/O
 Real-time speedometer, SMART health ring with explicit telemetry source, 60-second Read/Write graph, active disk I/O processes, and live file write stream.
 
-![KDiskAnalyser Disk Monitor](docs/screenshots/disk_monitor.png)
+![KDiskAnalyser Disk Monitor](docs/screenshots/screen_disks.png)
 
 ### 2. Memory (RAM) Monitor
 Live RAM usage ring and Top-15 memory-consuming processes with proportional load bars.
 
-![KDiskAnalyser Memory Monitor](docs/screenshots/ram_monitor.png)
+![KDiskAnalyser Memory Monitor](docs/screenshots/screen_ram.png)
 
 ### 3. Settings (Language & Theme)
 Instant switching between **English**, **中文**, and **Русский**, plus **Dark** and **Light** themes.
 
-![KDiskAnalyser Settings](docs/screenshots/settings.png)
+![KDiskAnalyser Settings](docs/screenshots/screen_settings.png)
 
 ### 4. Installer (`KDiskAnalyser_Setup.exe`)
 Standalone dark-mode installer with embedded executable, custom path selection, Start Menu / Desktop shortcuts, and Windows Apps registration.
 
 <div align="center">
-  <img src="docs/screenshots/installer.png" alt="KDiskAnalyser Setup" width="520" />
+  <img src="docs/screenshots/screen_setup.png" alt="KDiskAnalyser Setup" width="520" />
 </div>
 
 ---
