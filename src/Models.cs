@@ -12,7 +12,7 @@ namespace KDiskAnalyser
 
     public static class AppVersion
     {
-        public const string Current = "1.4.0";
+        public const string Current = "1.5.0";
         public const string BuildDate = "2026-12-14";
         public const string Author = "KlyuchCode";
 
@@ -20,6 +20,12 @@ namespace KDiskAnalyser
         {
             return new List<VersionEntry>
             {
+                new VersionEntry
+                {
+                    Version = "1.5.0",
+                    Date = "2026-12-14",
+                    Notes = "Автоматическая проверка обновлений при запуске и раз в 24 часа с баннером уведомления; добавлен установщик KDiskAnalyser_Setup.exe в едином стиле."
+                },
                 new VersionEntry
                 {
                     Version = "1.4.0",

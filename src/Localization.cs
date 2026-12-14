@@ -120,7 +120,10 @@ namespace KDiskAnalyser
             { "UpToDate", new[] { "You have the latest version (v{0}).", "当前已是最新版本 (v{0})。", "У вас установлена актуальная версия (v{0})." } },
             { "UpdateAvailable", new[] { "New version v{0} found! Downloading...", "发现新版本 v{0}！正在下载...", "Найдена новая версия v{0}! Загрузка..." } },
             { "UpdateError", new[] { "Update check failed: {0}", "更新失败: {0}", "Ошибка обновления: {0}" } },
-            { "RepoLabel", new[] { "GitHub Repo:", "GitHub 仓库:", "GitHub репозиторий:" } }
+            { "RepoLabel", new[] { "GitHub Repo:", "GitHub 仓库:", "GitHub репозиторий:" } },
+            { "UpdateBannerText", new[] { "New version v{0} is available!", "发现新版本 v{0}！", "Доступна новая версия v{0}!" } },
+            { "UpdateNowBtn", new[] { "Update Now", "立即更新", "Обновить сейчас" } },
+            { "DismissBtn", new[] { "Dismiss", "忽略", "Скрыть" } }
         };
 
         public static string T(string key)
@@ -135,6 +138,7 @@ namespace KDiskAnalyser
     public static class SettingsManager
     {
         public static string UpdateRepo = "KlyuchCode/KDiskAnalyser";
+        public static DateTime LastUpdateCheckUtc = DateTime.MinValue;
 
         private static readonly string SettingsPath = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
@@ -165,6 +169,12 @@ namespace KDiskAnalyser
                     {
                         UpdateRepo = v;
                     }
+                    else if (k == "LastUpdateCheckUtc")
+                    {
+                        DateTime dt;
+                        if (DateTime.TryParse(v, null, System.Globalization.DateTimeStyles.RoundtripKind, out dt))
+                            LastUpdateCheckUtc = dt;
+                    }
                 }
             }
             catch { }
@@ -178,7 +188,8 @@ namespace KDiskAnalyser
                 if (!Directory.Exists(dir)) Directory.CreateDirectory(dir);
                 string content = "Language=" + LangManager.Current + Environment.NewLine +
                                  "Theme=" + (ThemeManager.Current.IsDark ? "Dark" : "Light") + Environment.NewLine +
-                                 "UpdateRepo=" + UpdateRepo + Environment.NewLine;
+                                 "UpdateRepo=" + UpdateRepo + Environment.NewLine +
+                                 "LastUpdateCheckUtc=" + LastUpdateCheckUtc.ToString("o") + Environment.NewLine;
                 File.WriteAllText(SettingsPath, content);
             }
             catch { }

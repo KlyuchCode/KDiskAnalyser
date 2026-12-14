@@ -24,6 +24,11 @@ namespace KDiskAnalyser
         private readonly DiskAnalyzer _analyzer = new DiskAnalyzer();
         private readonly DispatcherTimer _liveTimer;
         private readonly DispatcherTimer _ramTimer;
+        private readonly DispatcherTimer _dailyUpdateTimer;
+
+        private Border _updateBanner;
+        private TextBlock _updateBannerText;
+        private string _pendingUpdateUrl;
 
         private List<DiskInfo> _disks = new List<DiskInfo>();
         private DiskInfo _selectedDisk;
@@ -111,12 +116,17 @@ namespace KDiskAnalyser
             _ramTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(2000) };
             _ramTimer.Tick += OnRamTick;
 
+            _dailyUpdateTimer = new DispatcherTimer { Interval = TimeSpan.FromHours(24) };
+            _dailyUpdateTimer.Tick += delegate { CheckUpdateSilently(); };
+            _dailyUpdateTimer.Start();
+
             Loaded += OnWindowLoaded;
 
             Closed += delegate
             {
                 _liveTimer.Stop();
                 _ramTimer.Stop();
+                _dailyUpdateTimer.Stop();
                 if (_analyzeCts != null) _analyzeCts.Cancel();
                 _telemetry.Dispose();
             };
@@ -136,12 +146,17 @@ namespace KDiskAnalyser
 
             var rootGrid = new Grid();
             rootGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(52) });
+            rootGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             rootGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
             rootGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(32) });
 
             var header = BuildHeader();
             Grid.SetRow(header, 0);
             rootGrid.Children.Add(header);
+
+            _updateBanner = BuildUpdateBanner();
+            Grid.SetRow(_updateBanner, 1);
+            rootGrid.Children.Add(_updateBanner);
 
             var bodyContainer = new Grid { Margin = new Thickness(14, 10, 14, 10) };
             _viewDisks = BuildDisksView();
@@ -160,11 +175,11 @@ namespace KDiskAnalyser
             bodyContainer.Children.Add(_viewAnalyzer);
             bodyContainer.Children.Add(_viewVersions);
             bodyContainer.Children.Add(_viewSettings);
-            Grid.SetRow(bodyContainer, 1);
+            Grid.SetRow(bodyContainer, 2);
             rootGrid.Children.Add(bodyContainer);
 
             var footer = BuildFooter();
-            Grid.SetRow(footer, 2);
+            Grid.SetRow(footer, 3);
             rootGrid.Children.Add(footer);
 
             outerBorder.Child = rootGrid;
@@ -1080,6 +1095,8 @@ namespace KDiskAnalyser
 
             _liveTimer.Start();
             _ramTimer.Start();
+
+            CheckUpdateSilently();
         }
 
         private void PopulateDiskList()
@@ -1717,6 +1734,104 @@ namespace KDiskAnalyser
             AnimateViewEntrance(activeView);
 
             if (idx == 1) UpdateRamUI(true);
+        }
+
+        private Border BuildUpdateBanner()
+        {
+            var p = ThemeManager.Current;
+            var banner = new Border
+            {
+                Background = new SolidColorBrush(Color.FromArgb(26, p.Accent.R, p.Accent.G, p.Accent.B)),
+                BorderBrush = new SolidColorBrush(Color.FromArgb(90, p.Accent.R, p.Accent.G, p.Accent.B)),
+                BorderThickness = new Thickness(0, 0, 0, 1),
+                Padding = new Thickness(16, 6, 16, 6),
+                Visibility = Visibility.Collapsed
+            };
+            var grid = new Grid();
+            _updateBannerText = new TextBlock
+            {
+                Text = "",
+                FontSize = 12,
+                FontWeight = FontWeights.SemiBold,
+                Foreground = new SolidColorBrush(p.TextPrimary),
+                VerticalAlignment = VerticalAlignment.Center
+            };
+            grid.Children.Add(_updateBannerText);
+
+            var btns = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
+            var btnNow = CreateStyledButton(LangManager.T("UpdateNowBtn"), p.Accent, Colors.White, p.Accent, new Thickness(10, 3, 10, 3), 11.5);
+            btnNow.Margin = new Thickness(0, 0, 6, 0);
+            btnNow.Click += delegate { DownloadAndApplyPendingUpdate(); };
+            var btnDismiss = CreateStyledButton(LangManager.T("DismissBtn"), p.BgSubCard, p.TextMuted, p.Border, new Thickness(10, 3, 10, 3), 11.5);
+            btnDismiss.Click += delegate { _updateBanner.Visibility = Visibility.Collapsed; };
+            btns.Children.Add(btnNow);
+            btns.Children.Add(btnDismiss);
+            grid.Children.Add(btns);
+
+            banner.Child = grid;
+            return banner;
+        }
+
+        private async void CheckUpdateSilently()
+        {
+            try
+            {
+                string repo = SettingsManager.UpdateRepo;
+                if (string.IsNullOrEmpty(repo)) return;
+
+                ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072;
+                string apiUrl = "https://api.github.com/repos/" + repo + "/releases/latest";
+                string json = await Task.Run(delegate
+                {
+                    using (var wc = new WebClient())
+                    {
+                        wc.Headers.Add("User-Agent", "KDiskAnalyser/" + AppVersion.Current);
+                        return wc.DownloadString(apiUrl);
+                    }
+                });
+
+                SettingsManager.LastUpdateCheckUtc = DateTime.UtcNow;
+                SettingsManager.Save();
+
+                var tagMatch = Regex.Match(json, "\"tag_name\"\\s*:\\s*\"v?([^\"]+)\"");
+                var exeMatch = Regex.Match(json, "\"browser_download_url\"\\s*:\\s*\"([^\"]+\\.exe)\"", RegexOptions.IgnoreCase);
+                if (!tagMatch.Success || !exeMatch.Success) return;
+
+                string remoteVerStr = tagMatch.Groups[1].Value.Trim();
+                Version remoteVer, localVer;
+                if (Version.TryParse(remoteVerStr, out remoteVer) && Version.TryParse(AppVersion.Current, out localVer) && remoteVer > localVer)
+                {
+                    _pendingUpdateUrl = exeMatch.Groups[1].Value;
+                    _updateBannerText.Text = string.Format(LangManager.T("UpdateBannerText"), remoteVerStr);
+                    _updateBanner.Visibility = Visibility.Visible;
+                }
+            }
+            catch { }
+        }
+
+        private async void DownloadAndApplyPendingUpdate()
+        {
+            if (string.IsNullOrEmpty(_pendingUpdateUrl)) return;
+            try
+            {
+                _updateBannerText.Text = LangManager.T("CheckingUpdate");
+                string tempExe = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "KDiskAnalyser_update.exe");
+                string url = _pendingUpdateUrl;
+                await Task.Run(delegate
+                {
+                    ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072;
+                    using (var wc = new WebClient())
+                    {
+                        wc.Headers.Add("User-Agent", "KDiskAnalyser/" + AppVersion.Current);
+                        wc.DownloadFile(url, tempExe);
+                    }
+                });
+                ApplyExeUpdate(tempExe);
+            }
+            catch (Exception ex)
+            {
+                _updateBannerText.Text = string.Format(LangManager.T("UpdateError"), ex.Message);
+            }
         }
 
         private async void CheckOnlineUpdate()
