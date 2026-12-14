@@ -825,31 +825,6 @@ namespace KDiskAnalyser
             });
 
             var updRow = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-            updRow.Children.Add(new TextBlock
-            {
-                Text = LangManager.T("RepoLabel"),
-                FontSize = 12,
-                Foreground = new SolidColorBrush(p.TextMuted),
-                VerticalAlignment = VerticalAlignment.Center,
-                Margin = new Thickness(0, 0, 8, 0)
-            });
-            updRow.Children.Add(new Border
-            {
-                Background = new SolidColorBrush(p.BgCard),
-                BorderBrush = new SolidColorBrush(p.Border),
-                BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(4),
-                Padding = new Thickness(10, 5, 10, 5),
-                Margin = new Thickness(0, 0, 10, 0),
-                VerticalAlignment = VerticalAlignment.Center,
-                Child = new TextBlock
-                {
-                    Text = SettingsManager.UpdateRepo,
-                    FontSize = 12,
-                    FontWeight = FontWeights.SemiBold,
-                    Foreground = new SolidColorBrush(p.TextPrimary)
-                }
-            });
 
             var btnOnlineUpd = CreateStyledButton(LangManager.T("CheckOnlineBtn"), p.Accent, Colors.White, p.Accent, new Thickness(12, 5, 12, 5), 12);
             btnOnlineUpd.Margin = new Thickness(0, 0, 8, 0);
