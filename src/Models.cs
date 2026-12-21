@@ -12,14 +12,20 @@ namespace KDiskAnalyser
 
     public static class AppVersion
     {
-        public const string Current = "1.5.0";
-        public const string BuildDate = "2026-12-14";
+        public const string Current = "1.5.1";
+        public const string BuildDate = "2026-12-22";
         public const string Author = "KlyuchCode";
 
         public static List<VersionEntry> GetHistory()
         {
             return new List<VersionEntry>
             {
+                new VersionEntry
+                {
+                    Version = "1.5.1",
+                    Date = "2026-12-22",
+                    Notes = "Исправлен баг в разделе «Анализ пространства» (Space Analyser): теперь приложения и папки фильтруются строго по выбранному диску, программы с других дисков (например, D: при просмотре C:) больше не отображаются."
+                },
                 new VersionEntry
                 {
                     Version = "1.5.0",

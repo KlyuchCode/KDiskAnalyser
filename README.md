@@ -5,7 +5,7 @@
 
   <p>
     <a href="https://github.com/KlyuchCode/KDiskAnalyser/releases/latest">
-      <img src="https://img.shields.io/badge/version-v1.5.0-2F81F7?style=flat-square" alt="Version" />
+      <img src="https://img.shields.io/badge/version-v1.5.1-2F81F7?style=flat-square" alt="Version" />
     </a>
     <img src="https://img.shields.io/badge/platform-Windows%2010%20%2F%2011%20x64-0078D6?style=flat-square" alt="Platform" />
     <img src="https://img.shields.io/badge/runtime-.NET%20Framework%204.x%20WPF-512BD4?style=flat-square" alt="Runtime" />

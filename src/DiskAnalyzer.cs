@@ -32,6 +32,7 @@ namespace KDiskAnalyser
             };
 
             long totalScanned = 0;
+            string driveRoot = NormalizeDriveRoot(driveLetter);
 
             if (onProgress != null)
                 onProgress(new AnalysisProgress { StatusText = "Сканирование установленных программ...", Percent = 10, ScannedBytes = 0 });
@@ -39,9 +40,9 @@ namespace KDiskAnalyser
             var appsMap = new Dictionary<string, HeavyAppInfo>(StringComparer.OrdinalIgnoreCase);
             var knownLocations = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-            ReadUninstallRegistry(RegistryHive.LocalMachine, RegistryView.Registry64, appsMap, knownLocations, ct);
-            ReadUninstallRegistry(RegistryHive.LocalMachine, RegistryView.Registry32, appsMap, knownLocations, ct);
-            ReadUninstallRegistry(RegistryHive.CurrentUser, RegistryView.Default, appsMap, knownLocations, ct);
+            ReadUninstallRegistry(RegistryHive.LocalMachine, RegistryView.Registry64, driveRoot, appsMap, knownLocations, ct);
+            ReadUninstallRegistry(RegistryHive.LocalMachine, RegistryView.Registry32, driveRoot, appsMap, knownLocations, ct);
+            ReadUninstallRegistry(RegistryHive.CurrentUser, RegistryView.Default, driveRoot, appsMap, knownLocations, ct);
 
             var regList = appsMap.Values.ToList();
             int regCount = regList.Count;
@@ -49,7 +50,7 @@ namespace KDiskAnalyser
             {
                 if (ct.IsCancellationRequested) break;
                 var app = regList[i];
-                if (!string.IsNullOrEmpty(app.Location) && Directory.Exists(app.Location))
+                if (!string.IsNullOrEmpty(app.Location) && IsOnDrive(app.Location, driveRoot) && Directory.Exists(app.Location))
                 {
                     string trimmed = app.Location.TrimEnd('\\');
                     if (trimmed.Length > 3 && app.SizeBytes <= 0)
@@ -73,12 +74,15 @@ namespace KDiskAnalyser
                 Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
                 Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86),
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData)
-            };
+            }
+            .Where(r => !string.IsNullOrEmpty(r) && IsOnDrive(r, driveRoot))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
 
-            foreach (var root in appRoots.Distinct(StringComparer.OrdinalIgnoreCase))
+            foreach (var root in appRoots)
             {
                 if (ct.IsCancellationRequested) break;
-                if (string.IsNullOrEmpty(root) || !Directory.Exists(root)) continue;
+                if (!Directory.Exists(root)) continue;
 
                 try
                 {
@@ -91,9 +95,11 @@ namespace KDiskAnalyser
                         if (name.Equals("Temp", StringComparison.OrdinalIgnoreCase)) continue;
 
                         bool alreadyKnown = false;
+                        string dirNorm = dir.TrimEnd('\\') + "\\";
                         foreach (var loc in knownLocations)
                         {
-                            if (dir.StartsWith(loc, StringComparison.OrdinalIgnoreCase) || loc.StartsWith(dir, StringComparison.OrdinalIgnoreCase))
+                            string locNorm = loc.TrimEnd('\\') + "\\";
+                            if (dirNorm.StartsWith(locNorm, StringComparison.OrdinalIgnoreCase) || locNorm.StartsWith(dirNorm, StringComparison.OrdinalIgnoreCase))
                             {
                                 alreadyKnown = true;
                                 break;
@@ -120,12 +126,11 @@ namespace KDiskAnalyser
             }
 
             result.HeavyApps = appsMap.Values
-                .Where(a => a.SizeBytes >= 10L * 1024L * 1024L)
+                .Where(a => a.SizeBytes >= 10L * 1024L * 1024L && IsOnDrive(a.Location, driveRoot))
                 .OrderByDescending(a => a.SizeBytes)
                 .Take(40)
                 .ToList();
 
-            string driveRoot = driveLetter.EndsWith("\\") ? driveLetter : driveLetter + "\\";
             if (Directory.Exists(driveRoot))
             {
                 string[] topDirs = new string[0];
@@ -208,6 +213,7 @@ namespace KDiskAnalyser
         private void ReadUninstallRegistry(
             RegistryHive hive,
             RegistryView view,
+            string driveRoot,
             Dictionary<string, HeavyAppInfo> appsMap,
             HashSet<string> knownLocations,
             CancellationToken ct)
@@ -245,11 +251,19 @@ namespace KDiskAnalyser
 
                                 if (!string.IsNullOrWhiteSpace(installLoc))
                                 {
-                                    string cleanLoc = installLoc.Trim().Trim('"').TrimEnd('\\');
-                                    if (cleanLoc.Length > 3)
-                                        knownLocations.Add(cleanLoc);
-                                    installLoc = cleanLoc;
+                                    installLoc = installLoc.Trim().Trim('"').Replace('/', '\\').TrimEnd('\\');
                                 }
+                                else
+                                {
+                                    string displayIcon = Convert.ToString(sub.GetValue("DisplayIcon"));
+                                    string uninstallString = Convert.ToString(sub.GetValue("UninstallString"));
+                                    installLoc = TryExtractAppDirectory(displayIcon, uninstallString);
+                                }
+
+                                if (string.IsNullOrWhiteSpace(installLoc) || installLoc.Length <= 3 || !IsOnDrive(installLoc, driveRoot))
+                                    continue;
+
+                                knownLocations.Add(installLoc);
 
                                 HeavyAppInfo existing;
                                 if (!appsMap.TryGetValue(displayName, out existing) || sizeBytes > existing.SizeBytes)
@@ -258,7 +272,7 @@ namespace KDiskAnalyser
                                     {
                                         Name = displayName.Trim(),
                                         Publisher = string.IsNullOrWhiteSpace(publisher) ? "Неизвестно" : publisher.Trim(),
-                                        Location = installLoc ?? "",
+                                        Location = installLoc,
                                         SizeBytes = sizeBytes,
                                         Category = "Установленное ПО"
                                     };
@@ -270,6 +284,96 @@ namespace KDiskAnalyser
                 }
             }
             catch { }
+        }
+
+        private static string NormalizeDriveRoot(string driveLetter)
+        {
+            if (string.IsNullOrWhiteSpace(driveLetter)) return string.Empty;
+            string d = driveLetter.Trim();
+            if (d.Length == 1) d += ":\\";
+            else if (d.Length == 2 && d[1] == ':') d += "\\";
+            else if (!d.EndsWith("\\")) d += "\\";
+            return d;
+        }
+
+        private static bool IsOnDrive(string path, string driveRoot)
+        {
+            if (string.IsNullOrWhiteSpace(path) || string.IsNullOrWhiteSpace(driveRoot)) return false;
+            try
+            {
+                string clean = path.Trim().Trim('"');
+                if (clean.Length < 3 || clean[1] != ':' || (clean[2] != '\\' && clean[2] != '/'))
+                    return false;
+                string full = Path.GetFullPath(clean);
+                string root = Path.GetPathRoot(full);
+                return !string.IsNullOrEmpty(root) && root.Equals(driveRoot, StringComparison.OrdinalIgnoreCase);
+            }
+            catch
+            {
+                return path.Trim().Trim('"').StartsWith(driveRoot, StringComparison.OrdinalIgnoreCase);
+            }
+        }
+
+        private static string TryExtractAppDirectory(string displayIcon, string uninstallString)
+        {
+            string windowsDir = Environment.GetFolderPath(Environment.SpecialFolder.Windows).TrimEnd('\\') + "\\";
+
+            string[] candidates = new[] { ExtractExePathFromIcon(displayIcon), ExtractExePathFromUninstall(uninstallString) };
+            foreach (var exePath in candidates)
+            {
+                if (string.IsNullOrWhiteSpace(exePath)) continue;
+                try
+                {
+                    if (exePath.Length < 3 || exePath[1] != ':' || (exePath[2] != '\\' && exePath[2] != '/'))
+                        continue;
+                    string dir = Path.GetDirectoryName(exePath);
+                    if (string.IsNullOrWhiteSpace(dir)) continue;
+                    dir = dir.Replace('/', '\\').TrimEnd('\\');
+                    if (dir.Length <= 3) continue;
+                    if ((dir + "\\").StartsWith(windowsDir, StringComparison.OrdinalIgnoreCase)) continue;
+                    if (Directory.Exists(dir))
+                        return dir;
+                }
+                catch { }
+            }
+            return string.Empty;
+        }
+
+        private static string ExtractExePathFromIcon(string displayIcon)
+        {
+            if (string.IsNullOrWhiteSpace(displayIcon)) return string.Empty;
+            string s = displayIcon.Trim();
+            int comma = s.LastIndexOf(',');
+            if (comma > 0)
+            {
+                string tail = s.Substring(comma + 1).Trim().Trim('"');
+                int dummy;
+                if (int.TryParse(tail, out dummy))
+                    s = s.Substring(0, comma);
+            }
+            return s.Trim().Trim('"');
+        }
+
+        private static string ExtractExePathFromUninstall(string uninstallString)
+        {
+            if (string.IsNullOrWhiteSpace(uninstallString)) return string.Empty;
+            string s = uninstallString.Trim();
+            if (s.StartsWith("msiexec", StringComparison.OrdinalIgnoreCase) ||
+                s.StartsWith("rundll32", StringComparison.OrdinalIgnoreCase))
+                return string.Empty;
+
+            if (s.StartsWith("\""))
+            {
+                int endQuote = s.IndexOf('"', 1);
+                if (endQuote > 1)
+                    return s.Substring(1, endQuote - 1).Trim();
+            }
+
+            int exeIdx = s.IndexOf(".exe", StringComparison.OrdinalIgnoreCase);
+            if (exeIdx > 0)
+                return s.Substring(0, exeIdx + 4).Trim().Trim('"');
+
+            return string.Empty;
         }
 
         private long GetDirectorySizeSafe(string path, int maxDepth, CancellationToken ct, out int fileCount)

@@ -678,6 +678,16 @@ namespace KDiskAnalyser
             });
 
             _analyzerDriveCombo = new ComboBox { Width = 170, Height = 30, FontSize = 12.5, Margin = new Thickness(0, 0, 12, 0) };
+            _analyzerDriveCombo.SelectionChanged += delegate
+            {
+                if (_btnStartAnalyze != null && _btnStartAnalyze.IsEnabled)
+                {
+                    if (_heavyAppsPanel != null) _heavyAppsPanel.Children.Clear();
+                    if (_heavyFoldersPanel != null) _heavyFoldersPanel.Children.Clear();
+                    if (_analyzeProgress != null) _analyzeProgress.Value = 0;
+                    if (_analyzeStatusText != null) _analyzeStatusText.Text = LangManager.T("AnalysisHint");
+                }
+            };
             row1.Children.Add(_analyzerDriveCombo);
 
             _btnStartAnalyze = CreateStyledButton(LangManager.T("StartAnalysis"), p.Accent, Colors.White, p.Accent, new Thickness(14, 6, 14, 6), 12.5);
@@ -1507,6 +1517,7 @@ namespace KDiskAnalyser
             string sel = _analyzerDriveCombo.SelectedItem.ToString();
             string driveLetter = sel.Substring(0, 2);
 
+            _analyzerDriveCombo.IsEnabled = false;
             _btnStartAnalyze.IsEnabled = false;
             _btnStopAnalyze.IsEnabled = true;
             _heavyAppsPanel.Children.Clear();
@@ -1539,6 +1550,7 @@ namespace KDiskAnalyser
             }
             finally
             {
+                _analyzerDriveCombo.IsEnabled = true;
                 _btnStartAnalyze.IsEnabled = true;
                 _btnStopAnalyze.IsEnabled = false;
             }

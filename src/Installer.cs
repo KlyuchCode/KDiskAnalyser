@@ -14,7 +14,7 @@ using Microsoft.Win32;
 [assembly: AssemblyTitle("KDiskAnalyser Setup")]
 [assembly: AssemblyCompany("KlyuchCode")]
 [assembly: AssemblyProduct("KDiskAnalyser Installer")]
-[assembly: AssemblyVersion("1.5.0.0")]
+[assembly: AssemblyVersion("1.5.1.0")]
 
 namespace KDiskAnalyserSetup
 {
@@ -46,7 +46,7 @@ namespace KDiskAnalyserSetup
 
         public InstallerWindow()
         {
-            Title = "KDiskAnalyser Setup v1.5.0";
+            Title = "KDiskAnalyser Setup v1.5.1";
             Width = 560;
             Height = 420;
             ResizeMode = ResizeMode.NoResize;
@@ -115,7 +115,7 @@ namespace KDiskAnalyserSetup
             });
             brand.Children.Add(new TextBlock
             {
-                Text = "  v1.5.0  •  KlyuchCode",
+                Text = "  v1.5.1  •  KlyuchCode",
                 FontSize = 11,
                 Foreground = new SolidColorBrush(TextMuted),
                 VerticalAlignment = VerticalAlignment.Center
@@ -161,7 +161,7 @@ namespace KDiskAnalyserSetup
             var body = new StackPanel { Margin = new Thickness(24, 20, 24, 20) };
             body.Children.Add(new TextBlock
             {
-                Text = T("Install KDiskAnalyser v1.5.0", "安装 KDiskAnalyser v1.5.0", "Установка KDiskAnalyser v1.5.0"),
+                Text = T("Install KDiskAnalyser v1.5.1", "安装 KDiskAnalyser v1.5.1", "Установка KDiskAnalyser v1.5.1"),
                 FontSize = 18,
                 FontWeight = FontWeights.Bold,
                 Foreground = new SolidColorBrush(TextPrimary)
@@ -319,7 +319,7 @@ namespace KDiskAnalyserSetup
                         if (key != null)
                         {
                             key.SetValue("DisplayName", "KDiskAnalyser");
-                            key.SetValue("DisplayVersion", "1.5.0");
+                            key.SetValue("DisplayVersion", "1.5.1");
                             key.SetValue("Publisher", "KlyuchCode");
                             key.SetValue("DisplayIcon", exePath);
                             key.SetValue("InstallLocation", targetDir);
